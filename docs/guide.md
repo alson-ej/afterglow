@@ -16,6 +16,14 @@ Everything Afterglow does. [Install](install.md) · [Privacy](privacy.md)
 - **A suitable font for each script**, and lines that break at phrases, not inside words.
 - **A slow, flowing background** made from the album colours. The text colour is chosen to stay readable.
 
+## Queue and next song (all versions)
+
+The **Queue** tab lists the songs to come beside the cover. Click a song to play it; the rest of the queue stays. In the last 20 seconds of a song, a small card at the bottom left shows the next one. Click it to play it now.
+
+## Credits (all versions)
+
+The **Credits** tab shows performers, lyricist, composer, arranger, producer and more, in the original language where it can be found. Below it, how often the song was played. Music videos often have fewer credits than the album version of the same song.
+
 ## Lyric video (all versions)
 
 The **Video** tab plays the song as a lyric video. Every line gets its own scene and every word comes in as it is sung. The layout follows the line: short ones fill the screen, Chinese and Japanese ones can run downwards, duets take sides, and a chorus looks the same each time it returns. Songs without word timing bring in whole lines instead. Nothing is sent anywhere to make it.
@@ -41,8 +49,8 @@ A small window that stays on top of other programs, with the cover, the line bei
 ## Only in the Spotify version
 
 - **Home**: a Now Playing card with the line being sung, and Spotify's recommendations in a calmer layout.
-- **Credits**: performers, lyricist, composer, arranger, producer and more, in the original language where it can be found.
-- **Around the world**: Spotify plays and monthly listeners, plus QQ Music, NetEase and Deezer figures when they exist. Apple Music, Amazon Music and Tidal publish no such numbers, and YouTube's can't be read reliably, so they are not shown.
+- **Credits** are also on the right of Spotify's window.
+- **Around the world**: Spotify plays and monthly listeners, plus QQ Music, NetEase and Deezer figures when they exist. Apple Music, Amazon Music and Tidal publish no such numbers, so they are not shown.
 - **Library**: a simpler list with search, folders and pins. Drag to rearrange, to pin, or into a folder; drop songs on a playlist to add them; right-click for everything else. Sort by recent, your own order, or A to Z.
 - **Theme**: Spotify takes on the colours of the album, in light or dark mode.
 
@@ -51,6 +59,7 @@ A small window that stays on top of other programs, with the cover, the line bei
 - YouTube Music (or ytmdesktop) itself takes on the album colours.
 - **Library** (browser version, signed in): the side bar shows your playlists, albums, artists and podcasts with their covers. Point at one to play it, click it to open it. The plus makes a new playlist. Signed out, YouTube Music's own list stays.
 - **Home**: a large card for the song that is playing (with the line being sung and controls in the browser version), shortcuts to your library, mood chips, song tiles and evenly spaced rows. YouTube Music's own recommendations and menus stay. In ytmdesktop the card only shows the song, because ytmdesktop takes a style file and no buttons.
+- **Player page and bottom bar** (browser version): the cover with the song's own name, and buttons for Lyrics and Credits. Credits opens in place of the song list; press it again to go back.
 - ytmdesktop version: global shortcuts, and import of your history from Google Takeout.
 
 ## Shortcuts
@@ -58,6 +67,8 @@ A small window that stays on top of other programs, with the cover, the line bei
 | Keys | What they do |
 | --- | --- |
 | `Alt+L` | Lyrics |
+| `Alt+Q` | Queue |
+| `Alt+C` | Credits |
 | `Alt+S` | Stats |
 | `Alt+V` | Lyric video |
 | `Alt+D` | Mini lyrics (`Alt+M` in the ytmdesktop version). In a browser, only while Afterglow is open |

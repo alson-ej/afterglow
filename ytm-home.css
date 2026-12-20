@@ -34,15 +34,20 @@ $B ytmusic-carousel{margin:14px 0 0 !important;container:agl-row/inline-size;--a
 $B ytmusic-carousel #items{scrollbar-width:none;padding:4px 0 2px;row-gap:16px !important;width:var(--ytmusic-content-width) !important;margin:0 auto !important}
 $B ytmusic-carousel #items>*:is(:first-child,:nth-child(-n+4),:last-child){padding-left:0 !important;padding-right:0 !important}
 $B ytmusic-carousel #items::-webkit-scrollbar{display:none}
-$B ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*="16_9"])){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}
-$B ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*="16_9"]))>*{width:auto !important;min-width:0}
-$B ytmusic-carousel #items{--agl-cols:8;--agl-rows:4}
-@container agl-row (max-width:1500px){$B ytmusic-carousel #items{--agl-cols:7}}
-@container agl-row (max-width:1320px){$B ytmusic-carousel #items{--agl-cols:6;--agl-rows:3}}
-@container agl-row (max-width:1080px){$B ytmusic-carousel #items{--agl-cols:5}}
-@container agl-row (max-width:900px){$B ytmusic-carousel #items{--agl-cols:4;--agl-rows:2}}
-@container agl-row (max-width:680px){$B ytmusic-carousel #items{--agl-cols:3}}
-@container agl-row (max-width:500px){$B ytmusic-carousel #items{--agl-cols:2;--agl-rows:1}}
+/* every kind of row gets real columns: YouTube's own card widths come from the page width, which is a percentage here and collapses inside a row */
+$B ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer)){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}
+$B ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer))>*{width:auto !important;max-width:none !important;min-width:0;margin-left:0 !important;margin-right:0 !important}
+$B ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer)):is(:has(>[aspect-ratio*="16_9"]),:has(>ytmusic-multi-row-list-item-renderer),:has(>ytmusic-horizontal-action-card-view-model)):not(:has(>[aspect-ratio*="SQUARE"])){--agl-cols:var(--agl-wide) !important}
+/* videos among albums: the same square as their neighbours */
+$B ytmusic-carousel #items:has(>[aspect-ratio*="SQUARE"])>[aspect-ratio*="16_9"] .image-wrapper{padding-top:100% !important}
+$B ytmusic-carousel #items>ytmusic-two-row-item-renderer .image-wrapper img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important}
+$B ytmusic-carousel #items{--agl-cols:8;--agl-rows:4;--agl-wide:5}
+@container agl-row (max-width:1500px){$B ytmusic-carousel #items{--agl-cols:7;--agl-wide:5}}
+@container agl-row (max-width:1320px){$B ytmusic-carousel #items{--agl-cols:6;--agl-rows:3;--agl-wide:4}}
+@container agl-row (max-width:1080px){$B ytmusic-carousel #items{--agl-cols:5;--agl-wide:3}}
+@container agl-row (max-width:900px){$B ytmusic-carousel #items{--agl-cols:4;--agl-rows:2;--agl-wide:3}}
+@container agl-row (max-width:680px){$B ytmusic-carousel #items{--agl-cols:3;--agl-wide:2}}
+@container agl-row (max-width:500px){$B ytmusic-carousel #items{--agl-cols:2;--agl-rows:1;--agl-wide:1}}
 
 /* cards */
 $B ytmusic-two-row-item-renderer .image-wrapper{border-radius:14px !important;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}

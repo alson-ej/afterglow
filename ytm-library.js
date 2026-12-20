@@ -18,6 +18,7 @@ html,ytmusic-app-layout>#content{scrollbar-color:rgba(var(--spice-rgb-text),.22)
 body,ytmusic-app-layout>#content>*{scrollbar-color:auto}
 body{background:var(--spice-main) !important}
 #nav-bar-background,#player-bar-background,ytmusic-player-bar,#mini-guide-background{background:var(--spice-sidebar) !important;border:0 !important;opacity:1 !important}
+html:has(>body.agl-open){scrollbar-width:none}
 #nav-bar-divider,#guide-wrapper #divider{display:none !important}
 #guide-wrapper{background:var(--spice-sidebar) !important;border:0 !important}
 #agl-frame{position:fixed;z-index:3;top:64px;left:calc(var(--ay-side,296px) + 8px);right:calc(8px + var(--ay-scroll,0px));bottom:8px;border-radius:8px;box-shadow:0 0 0 40px var(--spice-sidebar);clip-path:inset(-8px);pointer-events:none}
@@ -35,7 +36,7 @@ html.ay-wide:not(.ay-lib) ytmusic-guide-signin-promo-renderer{display:block;marg
 /* ---------- Library ---------- */
 html.ay-lib #guide-content{visibility:hidden}
 #agl-ylib{display:none}
-html.ay-lib #agl-ylib{position:absolute;z-index:2;top:64px;left:8px;right:0;height:calc(100vh - 72px);display:flex;flex-direction:column;gap:8px;color:var(--spice-text);font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+html.ay-lib #agl-ylib{position:absolute;z-index:2;top:64px;left:8px;right:0;height:calc(100vh - 72px);display:flex;flex-direction:column;gap:8px;color:var(--spice-text);font-family:Inter,"Segoe UI","Noto Sans HK","Pretendard Variable","Yu Gothic UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
 html.ay-lib.ay-bar #agl-ylib{height:calc(100vh - 136px)}
 #agl-ylib *{box-sizing:border-box}
 #agl-ylib [hidden]{display:none !important}

@@ -89,7 +89,32 @@ async function art(videoId) {
   return /googleusercontent/.test(u) ? u.replace(/=w\d+-h\d+/, "=w1200-h1200") : "";
 }
 
+// Who made the song, as YouTube Music lists it: { list: [{ name, role, group }], sources, nat: { "fujii kaze": "藤井 風" } }.
+// Asked twice: in English for the roles, and in the song's language for the names.
+async function credits(videoId, lang) {
+  const read = async (hl) => findAll(await call("browse", { browseId: "MPTC" + videoId }, WEB(hl)), "dismissableDialogContentSectionRenderer")
+    .map((s) => ({ role: (s.title?.runs || []).map((r) => r.text).join(""), names: (s.subtitle?.runs || []).map((r) => r.text).join("").split(/\s*\n\s*/).filter(Boolean) }));
+  const hl = { ja: "ja", ko: "ko", "zh-Hant": "zh-HK", "zh-Hans": "zh-CN" }[lang];
+  const [en, own] = await Promise.all([read("en"), hl ? read(hl).catch(() => []) : []]);
+  const list = [], sources = [], nat = {};
+  en.forEach((s, i) => {
+    if (/metadata|provided/i.test(s.role)) return void sources.push(...s.names);
+    s.names.forEach((name, j) => {
+      list.push({ name, role: s.role, group: s.role, uri: "" });
+      const n = own.length === en.length && own[i].names.length === s.names.length ? own[i].names[j] : "";
+      // a Western name spelled out in katakana is not the person's own name
+      if (n && n !== name && /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}]/u.test(n) || (n && hl === "ja" && /^[\p{Script=Katakana}ー・]+$/u.test(n) && !/[A-Z][a-z]+ [A-Z]/.test(name))) nat[name.toLowerCase()] = n;
+    });
+  });
+  return { list, sources, nat };
+}
+
+async function plays(videoId) {
+  const p = await call("player", { videoId }, WEB("en"));
+  return Number(p?.videoDetails?.viewCount) || 0;
+}
+
 // the desktop app requires this file; the browser extension loads it before adapter.js
-const YTM = { lyrics, names, songVersion, art };
+const YTM = { lyrics, names, songVersion, art, credits, plays };
 if (typeof module === "object") module.exports = YTM;
 else window.YTM = YTM;

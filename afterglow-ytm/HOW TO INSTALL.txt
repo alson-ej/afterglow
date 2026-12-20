@@ -49,5 +49,6 @@ Using it
 
 Updating
 --------
-Replace the files in the folder with the new ones, then click the reload arrow on Afterglow's
-card in the extensions page.
+Replace the files in the folder with the new ones, then open YouTube Music. Afterglow starts the new
+version by itself. Coming from 1.1.2 or older: click the reload arrow on Afterglow's card in
+chrome://extensions once, then reload YouTube Music. The card also shows the version number.

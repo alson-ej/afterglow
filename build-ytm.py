@@ -28,14 +28,14 @@ def cut(start, end, new):
 
 
 # 1. header: use the YouTube Music adapter instead of Spicetify
-cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.1.2 for YouTube Music: synced lyrics, listening stats and album-art colours.
+cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.2.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.2";
+  window.__afterglow = "1.2.0";
 
 """)
 
@@ -92,13 +92,13 @@ cut("  /* ================= Spotify's own window buttons", "  /* ===============
 
 # 4b. YouTube Music has its own home page: the extension puts a card on it, and both versions lay out its shelves
 import json
-def home_css(home):
+def home_css(home, fonts='"Microsoft YaHei UI"'):
     c = re.sub(r"/\*.*?\*/\s*", "", (here / "ytm-home.css").read_text(encoding="utf-8"), flags=re.S)
-    return json.dumps(c.replace("$HOME", home).replace("$B", "ytmusic-browse-response"), ensure_ascii=False)
+    return json.dumps(c.replace('"Microsoft YaHei UI"', fonts).replace("$HOME", home).replace("$B", "ytmusic-browse-response"), ensure_ascii=False)
 if TARGET == "app":  # no script can run inside ytmdesktop's page: there the home page is recognised by its mood buttons
     rep("__HOME_CSS__", home_css("ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)"))
 cut("  /* ================= Afterglow Home", "  /* ================= entrances",
-    "" if TARGET == "app" else (here / "ytm-library.js").read_text(encoding="utf-8") + (here / "ytm-home.js").read_text(encoding="utf-8").replace("__HOME_CSS__", home_css("html.agl-home ytmusic-browse-response#browse-page")))
+    "" if TARGET == "app" else (here / "ytm-library.js").read_text(encoding="utf-8") + (here / "ytm-player.js").read_text(encoding="utf-8") + (here / "ytm-home.js").read_text(encoding="utf-8").replace("__HOME_CSS__", home_css("html.agl-home ytmusic-browse-response#browse-page", '"Noto Sans HK","Pretendard Variable","Yu Gothic UI","Microsoft YaHei UI"')))
 
 # 4c. the browser extension draws its mini lyrics in the browser's video window, which has no address bar
 if TARGET != "app":

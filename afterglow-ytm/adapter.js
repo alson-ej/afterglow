@@ -70,7 +70,7 @@
   const OWN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
   function ownTitle(t) {
     if (!last || t.uri !== last.uri || OWN.test(t.title)) return "";
-    const bar = (document.querySelector("ytmusic-player-bar .title") || document.querySelector("ytmusic-miniplayer .title"))?.textContent.trim() || "";
+    const bar = [...document.querySelectorAll("ytmusic-miniplayer .ytmusicTrackInfoTitle, ytmusic-player-bar .title")].map((x) => x.textContent.trim()).find(Boolean) || "";
     const bare = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
     const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(bar) || /^(.+?)\s*[(（](.+)[)）]$/.exec(bar);
     if (!m) return "";
@@ -118,6 +118,7 @@
       } catch (e) { rej(e); }
     });
   }
+  bg({ t: "hello" }).catch(() => {}); // lets the helper look for newer files (background.js)
   async function request(url, method, headers, body) {
     const r = await bg({ t: "fetch", url, method, headers, body });
     if (!r || r.error) throw new Error(r?.error || "network");
@@ -159,6 +160,29 @@
     return out;
   }
   srcYTM.exact = true; // looked up by the video's own ID: nothing to match
+
+  /* ---------- credits and plays ---------- */
+  const songOf = (t) => t.songId || t.counterpart?.id || t.id; // a music video has no credits of its own: use the song's
+  async function credits(t, lang) {
+    const r = await yt("credits", songOf(t), lang);
+    return r?.list?.length || songOf(t) === t.id ? r : yt("credits", t.id, lang);
+  }
+  async function world(t) {
+    const n = await yt("plays", t.id);
+    return n ? { plays: n, pop: null, artists: [], where: t.isVideo ? "views on YouTube Music" : "plays on YouTube Music" } : null;
+  }
+
+  /* ---------- the queue (bridge.js reads it from YouTube Music's page) ---------- */
+  function queue() {
+    let r = null;
+    const h = (e) => { r = e.detail; };
+    document.addEventListener("agl-queue", h);
+    cmd("queue");
+    document.removeEventListener("agl-queue", h);
+    try { r = JSON.parse(r); } catch { return null; }
+    return r && { from: r.from, once: r.once, items: r.items.map((x) => ({ i: x.i, key: x.i + x.id, title: x.title.replace(JUNK, "").trim() || x.title, artist: tidyArtist(x.artist), img: x.img, len: x.len || "", now: x.now })) };
+  }
+  const playQueue = (i) => cmd("queue-play", i);
 
   /* ---------- buttons in YouTube Music's own bars ---------- */
   const btnCss = document.createElement("style");
@@ -206,7 +230,7 @@
     constructor(label, icon, onClick) { this.el = makeBtn(label, icon, onClick); navBox.appendChild(this.el); keepers[keepers.length - 1]?.(); keepers.forEach((k) => k()); }
   }
 
-  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, ownTitle, playingList: () => playing, hostName: "YouTube Music (browser extension)",
+  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, ownTitle, credits, world, queue, playQueue, ytTitles: true, playingList: () => playing, hostName: "YouTube Music (browser extension)",
     saveReport: async (name, text) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));

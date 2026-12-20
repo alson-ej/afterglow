@@ -136,6 +136,27 @@
   }
   srcYTM.exact = true; // looked up by the video's own ID: nothing to match
 
+  /* ---------- credits and plays ---------- */
+  const songOf = (t) => t.songId || t.counterpart?.id || t.id; // a music video has no credits of its own: use the song's
+  async function credits(t, lang) {
+    const r = await A.ytmCredits(songOf(t), lang).catch(() => null);
+    return r?.list?.length || songOf(t) === t.id ? r : A.ytmCredits(t.id, lang).catch(() => null);
+  }
+  async function world(t) {
+    const n = await A.ytmPlays(t.id).catch(() => 0);
+    return n ? { plays: n, pop: null, artists: [], where: t.isVideo ? "views on YouTube Music" : "plays on YouTube Music" } : null;
+  }
+
+  /* ---------- the queue ---------- */
+  function queue() {
+    const q = st?.player?.queue;
+    if (!q?.items) return null;
+    const all = [...q.items, ...(q.autoplay ? q.automixItems || [] : [])];
+    const thumb = (x) => (x.thumbnails || []).find((t) => t.width >= 110) || x.thumbnails?.[0];
+    return { from: "", once: q.repeatMode === 2, items: all.map((x, i) => ({ i, key: i + x.videoId, title: String(x.title || "").replace(JUNK, "").trim() || x.title || "", artist: splitArtists(x.author), img: thumb(x)?.url || "", len: x.duration || "", now: i === q.selectedItemIndex })) };
+  }
+  const playQueue = (i) => A.command("playQueueIndex", i);
+
   /* ---------- the album-coloured look for ytmdesktop itself ---------- */
   // ytmdesktop's Settings > Appearance > Custom CSS points at a file we rewrite for every song.
   let cssT = 0, lastCss = "", lastTheme = null;
@@ -270,7 +291,7 @@ ${heroCss(c, art)}`;
   class NoButton { constructor() {} register() {} set active(v) {} get active() { return false; } }
 
   window.__aglYTM = {
-    Player, CosmosAsync, Platform: {}, loadOpenCC, altNames, extraSources: [srcYTM], writeTheme, lastfmTop, enrichArt,
+    Player, CosmosAsync, Platform: {}, loadOpenCC, altNames, extraSources: [srcYTM], credits, world, queue, playQueue, ytTitles: true, writeTheme, lastfmTop, enrichArt,
     Playbar: { Button: NoButton }, Topbar: { Button: NoButton }, app: true,
     hostName: "ytmdesktop (companion app)", noDesk: true, // this app has its own mini lyrics
     saveReport: (name, text) => A.saveReport(name, text).then((ok) => { if (!ok) throw new Error("not saved"); }),

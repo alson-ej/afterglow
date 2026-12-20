@@ -50,6 +50,37 @@
       say({ list });
     } catch {} finally { busy = false; }
   }
+  /* ---------- the queue ---------- */
+  function queueState() {
+    const q = document.querySelector("ytmusic-player-page #queue")?.queue || document.querySelector("ytmusic-player-queue")?.queue, st = q?.store?.store?.getState?.()?.queue || q?.store?.getState?.()?.queue;
+    if (!st) return null;
+    const song = (x) => x?.playlistPanelVideoRenderer || x?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer;
+    return { st, items: [...(st.items || []), ...(st.autoplay ? st.automixItems || [] : [])].map(song) };
+  }
+  function queue() {
+    const s = queueState();
+    if (!s) return null;
+    const at = s.st.selectedItemIndex, thumb = (x) => (x.thumbnail?.thumbnails || []).find((t) => t.width >= 110) || x.thumbnail?.thumbnails?.[0];
+    return {
+      from: words(s.st.header?.subtitle), once: s.st.repeatMode === "ONE",
+      items: s.items.map((x, i) => x && { i, id: x.videoId, title: words(x.title), artist: words(x.shortBylineText), len: words(x.lengthText), img: thumb(x)?.url || "", now: i === at }).filter(Boolean),
+    };
+  }
+  function playFromQueue(i) {
+    const x = queueState()?.items[i];
+    if (!x) return;
+    // YouTube Music's own call for this: it plays without leaving the page you are on
+    try {
+      const q = document.querySelector("#queue").queue, of = (y) => y?.playlistPanelVideoRenderer || y?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer, all = q.store.store.getState().queue;
+      const raw = [...all.items, ...(all.automixItems || [])].find((y) => of(y) === x);
+      if (raw) return void q.selectQueueItem(raw);
+    } catch {}
+    // otherwise its row in the list, or its link
+    const row = [...document.querySelectorAll("ytmusic-player-queue-item")].filter((r) => !r.closest("#counterpart-renderer")).find((r) => { const d = r.data || r.__data?.data; return d && (d === x || (d.videoId === x.videoId && d.playlistSetVideoId === x.playlistSetVideoId)); });
+    const b = row?.querySelector("ytmusic-play-button-renderer");
+    if (b) return b.click();
+    document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint: x.navigationEndpoint } }));
+  }
   document.addEventListener("agl-q", () => {
     let r = {};
     try {
@@ -85,6 +116,8 @@
         return;
       }
       if (name === "library") return void library();
+      if (name === "queue") return void document.dispatchEvent(new CustomEvent("agl-queue", { detail: JSON.stringify(queue()) }));
+      if (name === "queue-play") return void playFromQueue(arg);
       if (name === "open" || name === "playlist") {
         const known = ends.get(arg), endpoint = (name === "playlist" && known?.play) || known?.open || { browseEndpoint: { browseId: arg } };
         document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));

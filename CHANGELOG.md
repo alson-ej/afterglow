@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-20)
+
+- Queue: a new tab on the lyrics page with the songs to come, beside the cover. Click one to play it. Also `Alt+Q`.
+- Next song: in the last 20 seconds of a song, a small card shows what comes next. Click it to play it now.
+- YouTube Music: the player page has a new look, with the cover, the song's own name, Lyrics and Credits on the left and a calmer song list on the right.
+- YouTube Music: a new bottom bar, with the song on the left, the player in the middle and the rest on the right.
+- Credits for YouTube Music: performers, lyrics, music and production with original-language names, and the number of plays. Also `Alt+C`.
+- YouTube Music Home: rows of music videos no longer shrink to tiny cards far apart.
+- Chrome and Edge: after you replace the files in Afterglow's folder, the new version starts by itself the next time you open YouTube Music.
+
 ## 1.1.2 (2026-12-20)
 
 - YouTube Music in Chrome and Edge: the same look as Spotify. The side bar is a Library with covers, search and tabs, Home has shortcuts to your playlists, and everything sits on rounded panels in the album's colours.

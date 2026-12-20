@@ -1,4 +1,4 @@
-// Afterglow 1.1.2: synced lyrics, listening stats, credits and album-art colours for Spicetify.
+// Afterglow 1.2.0: synced lyrics, listening stats, credits and album-art colours for Spicetify.
 // Lyrics: Spotify's lyrics button, the speech-bubble buttons, or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 // Lyrics come from Musixmatch, Deezer, Kugou, QQ Music, LRCLIB and Spotify; the best exact match is picked automatically.
 (function Afterglow() {
@@ -8,7 +8,7 @@
     return;
   }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.2";
+  window.__afterglow = "1.2.0";
 
   /* ================= styles ================= */
   const css = `
@@ -76,7 +76,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 #agl.turning .agl-page.on,#agl.turning .agl-top,#agl.turning .agl-win{opacity:0;transition:opacity .14s ease}
 
 /* ---------- lyrics page ---------- */
-.agl-grid{height:100%;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:5vw;padding:76px 7vw 64px;align-items:center}
+.agl-grid{height:100%;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:5vw;padding:76px 7vw 64px;align-items:center}
 .agl-side{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:min(520px,54vh,var(--cover,520px));justify-self:center}
 .agl-art{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);background:rgba(255,255,255,.08)}
 .agl-art img{width:100%;height:100%;object-fit:cover;display:block}
@@ -94,6 +94,58 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-ctrl .agl-ic svg{width:22px;height:22px}
 .agl-ctrl .agl-play svg{width:22px;height:22px}
 .agl-lyr{position:relative;height:100%;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
+/* the queue and the credits take the lyrics' place, next to the cover */
+.agl-grid>.agl-lyr,.agl-grid>.agl-q,.agl-grid>.agl-cv{grid-column:2;grid-row:1;transition:opacity .3s ease,translate .6s var(--sp),visibility 0s .3s}
+.agl-q,.agl-cv{position:relative;height:100%;min-width:0;max-width:620px;opacity:0;visibility:hidden;translate:28px 0}
+.agl-lyrics.v-queue .agl-q,.agl-lyrics.v-credits .agl-cv{opacity:1;visibility:visible;translate:none;transition:opacity .35s ease .08s,translate .6s var(--sp) .08s}
+.agl-lyrics:is(.v-queue,.v-credits) .agl-lyr{opacity:0;visibility:hidden;translate:-28px 0}
+.agl-lyrics:is(.v-queue,.v-credits) .agl-foot{display:none}
+.agl-q{display:flex;flex-direction:column;padding-top:20px}
+.agl-q header{flex:none;padding:0 12px 14px}
+.agl-q h2{margin:0;font-size:clamp(24px,2vw,32px);font-weight:750;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-q p{margin:4px 0 0;font-size:14px;font-weight:500;color:rgba(255,255,255,.7)}
+.agl-ql{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 48px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent)}
+.aq{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;padding:8px 12px;border-radius:12px;text-align:left;transition:background .15s;content-visibility:auto;contain-intrinsic-size:auto 68px}
+.aq:hover,.aq:focus-visible{background:rgba(255,255,255,.1)}
+.aq .pic{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.aq .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.aq .pic>span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.48);opacity:0;transition:opacity .15s}
+.aq .pic svg{width:16px;height:16px;fill:#fff}
+.aq:hover .pic>span,.aq:focus-visible .pic>span,.aq.now .pic>span{opacity:1}
+.aq .ag-eq i{background:#fff}
+.aq b{display:block;font-size:16px;font-weight:650;line-height:1.35;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aq small{display:block;margin-top:2px;font-size:13.5px;font-weight:500;line-height:1.35;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aq time{font-size:13px;font-weight:500;color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+.aq.gone{opacity:.5}
+.aq.gone:hover{opacity:1}
+.aq-none{padding:12px;font-size:16px;font-weight:500;line-height:1.5;color:rgba(255,255,255,.78)}
+.agl-cv{--spice-text:#fff;--spice-subtext:rgba(255,255,255,.72);--spice-button:#fff;--spice-main:transparent;--spice-rgb-text:255,255,255;--spice-rgb-button:0,0,0;--spice-highlight-elevated:rgba(255,255,255,.1)}
+#agl .agl-cv #agl-cred{border-radius:0}
+#agl .agl-cv .ac-top{display:none}
+#agl .agl-cv .ac-in{display:flex;flex-direction:column;padding:20px 12px 48px}
+#agl .agl-cv .ac-in>.ac-kick{display:none}
+#agl .agl-cv .ac-world{order:1;margin:34px 0 0}
+#agl .agl-cv .ac-foot{order:2;margin-top:30px}
+#agl .agl-cv .ac-kick{font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;color:rgba(255,255,255,.7);margin-top:0}
+#agl .agl-cv .ac-kick::after{display:none}
+#agl .agl-cv .ac-row{grid-template-columns:132px minmax(0,1fr);gap:20px;padding:16px 0}
+#agl .agl-cv .ac-role b{font-size:15px;font-weight:600}
+#agl .agl-cv .ac-role span{font-size:12.5px;letter-spacing:0}
+#agl .agl-cv .ac-n .nat{font-size:clamp(18px,1.45vw,22px);font-weight:700;letter-spacing:-.01em}
+#agl .agl-cv .ac-n .lat{font-size:13.5px;margin-top:2px}
+#agl .agl-cv .aw-n{font-size:clamp(34px,3vw,46px)}
+#agl .agl-cv .aw-s,#agl .agl-cv .aw-p{font-size:14px}
+#agl .agl-cv .ag-scroll{-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent)}
+/* the next song, for the last seconds of this one: in the empty strip under the cover */
+.agl-up{position:absolute;left:24px;bottom:12px;z-index:3;display:flex;align-items:center;gap:12px;max-width:min(360px,40vw);padding:4px 14px 4px 4px;border-radius:10px;text-align:left;opacity:0;visibility:hidden;translate:0 14px;transition:opacity .4s ease,translate .6s var(--sp),visibility 0s .4s,background .15s}
+.agl-up.on{opacity:1;visibility:visible;translate:none;transition:opacity .5s ease,translate .7s var(--sp),background .15s}
+.agl-up:hover{background:rgba(255,255,255,.12)}
+.agl-up img{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:rgba(255,255,255,.1)}
+.agl-up span{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;min-width:0;line-height:1.35}
+.agl-up small{font-size:13px;font-weight:500;color:rgba(255,255,255,.66);grid-row:1/3;align-self:center;margin-right:4px}
+.agl-up :is(b,i){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.agl-up b{font-size:14px;font-weight:650}
+.agl-up i{font-size:13px;font-weight:500;color:rgba(255,255,255,.72)}
 .agl-lines{position:absolute;left:0;right:0;top:0;padding:0 1vw 60vh 0;will-change:transform}
 .agl-lines.hand{transition:transform .3s cubic-bezier(.2,.7,.2,1)} /* you are scrolling */
 .agl-lines.drift{transition:transform .6s linear} /* lyrics without timing creep along */
@@ -208,8 +260,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .st-lfm .lf-help{font-size:12.5px;margin-top:14px}
 .st-lfm-edit{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-@media (max-width:900px){.agl-grid{grid-template-columns:minmax(0,1fr);padding:76px 7vw 40px}.agl-side{display:none}.st-body{grid-template-columns:1fr}.st-collage{width:min(80vw,50vh)}}
-@media (prefers-reduced-motion:reduce){#agl .agl-lines,#agl .agl-line,#agl .agl-gap,#agl .agl-page,#agl .agl-pill,#agl .agl-side{transition-duration:.01s;scale:none}#agl .agl-shimmer,#agl .agl-fixm{animation:none}}
+@media (max-width:900px){.agl-grid>.agl-lyr,.agl-grid>.agl-q,.agl-grid>.agl-cv{grid-column:1}.agl-grid{grid-template-columns:minmax(0,1fr);padding:76px 7vw 64px}.agl-side{display:none}.st-body{grid-template-columns:1fr}.st-collage{width:min(80vw,50vh)}}
+@media (prefers-reduced-motion:reduce){#agl .agl-lines,#agl .agl-line,#agl .agl-gap,#agl .agl-page,#agl .agl-pill,#agl .agl-side,#agl .agl-lyr,#agl .agl-q,#agl .agl-cv,#agl .agl-up{transition-duration:.01s;scale:none}#agl .agl-shimmer,#agl .agl-fixm{animation:none}}
 .agl-desk[hidden]{display:none}
 .agl-desk.lit{background:rgba(255,255,255,.9);color:var(--ink,#222)}
 /* ---------- lyric video ---------- */
@@ -435,7 +487,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   root.setAttribute("aria-hidden", "true");
   root.innerHTML = `
 <div class="agl-bg"><canvas class="agl-gl"></canvas><div class="agl-shade"></div></div>
-<div class="agl-top"><div class="agl-seg" role="tablist"><i class="agl-pill"></i><button class="agl-b on" data-page="lyrics">Lyrics</button><button class="agl-b" data-page="video" title="This song as a lyric video (Alt+V)">Video</button><button class="agl-b" data-page="stats">Stats</button></div></div>
+<div class="agl-top"><div class="agl-seg" role="tablist"><i class="agl-pill"></i><button class="agl-b on" data-page="lyrics">Lyrics</button><button class="agl-b" data-page="queue" title="What plays next: click a song to play it (Alt+Q)">Queue</button><button class="agl-b" data-page="credits" title="Who made this song (Alt+C)">Credits</button><button class="agl-b" data-page="video" title="This song as a lyric video (Alt+V)">Video</button><button class="agl-b" data-page="stats">Stats</button></div></div>
 <div class="agl-win">
   <button class="agl-b agl-ic agl-desk" data-a="desk" title="Mini lyrics: a small window that stays on top (Alt+D)" aria-label="Mini lyrics" hidden>${ic.desk}</button>
   <button class="agl-b agl-ic" data-a="full" title="Fullscreen">${ic.full}</button>
@@ -454,6 +506,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
       </div>
     </section>
     <section class="agl-lyr"><div class="agl-lines"></div></section>
+    <section class="agl-q" aria-label="Queue" inert><header><h2></h2><p></p></header><div class="agl-ql"></div></section>
+    <section class="agl-cv" aria-label="Credits" inert></section>
   </div>
   <div class="agl-foot">
     <div class="agl-chip" title="If lyrics run ahead of or behind the music (for example with Bluetooth headphones), nudge them here. Applies to every song.">
@@ -496,6 +550,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
     <div class="cd-tools"><div class="agl-seg"><button class="agl-b" data-shape="square">Square</button><button class="agl-b" data-shape="story">Story</button><button class="agl-b" data-shape="wide">Wide</button></div>
     <div class="agl-chip"><button class="agl-b" data-card="copy">Copy image</button><button class="agl-b" data-card="save">Save</button></div><button class="agl-b cd-x" data-card="close">Done</button></div></div>
 </div></div>
+<button class="agl-b agl-up" title="Play it now" tabindex="-1" inert><img alt=""><span><small>Next</small><b></b><i></i></span></button>
 <div class="agl-toast" role="status"></div>`;
   document.body.appendChild(root);
   const q = (s) => root.querySelector(s);
@@ -543,7 +598,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   const el = {
     bg: q(".agl-bg"), gl: q(".agl-gl"), toast: q(".agl-toast"), tv: q(".agl-tv"), src: q(".agl-src"), srcw: q(".agl-srcw"), voicew: q(".agl-voicew"), voiceb: q(".agl-voiceb"), fixw: q(".agl-fixw"), unmark: q('[data-a="unmark"]'), subb: q(".agl-subb"), alignw: q(".agl-alignw"), align: q(".agl-align"), img: q(".agl-art img"),
     title: q(".agl-title"), artist: q(".agl-artist"), album: q(".agl-album"), bar: q(".agl-track b"), track: q(".agl-track"),
-    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"),
+    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"), q: q(".agl-q"), ql: q(".agl-ql"), cv: q(".agl-cv"), up: q(".agl-up"),
     pLyrics: q(".agl-lyrics"), pStats: q(".agl-stats"), pVideo: q(".agl-video"), stage: q(".vd-stage"), desk: q(".agl-desk"),
     card: q(".agl-card"), cardList: q(".cd-list"), cardView: q(".cd-view"),
     stTitle: q(".st-title"), stSub: q(".st-sub"), collage: q(".st-collage"), list: q(".st-list"),
@@ -3778,7 +3833,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     if (page === "stats") return; // the stats page never hides its controls
     idleT = setTimeout(() => {
       if (!open || page === "stats" || !el.card.hidden) return;
-      if (root.querySelector(".agl-fixw.open,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
+      if (root.querySelector(".agl-fixw.open,.agl-q:hover,.agl-cv:hover,.agl-up:hover,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
       // how far down the cover and names move to be centred once the controls are gone
       const art = root.querySelector(".agl-art"), last = el.album.textContent ? el.album : el.artist;
       if (art && last) {
@@ -3854,29 +3909,150 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
   }
   document.addEventListener("fullscreenchange", () => { if (!open || still.matches) return; turning(); waitTurn(); }); // Esc leaves full screen without asking us
   window.addEventListener("resize", () => { if (root.classList.contains("turning")) waitTurn(); });
-  function setPage(p) {
+  /* ---------- the queue: what plays next, and the rest of the list ---------- */
+  // "マッチとピーナッツ - Match to Peanut": show the song's own name, not both
+  const ownHalf = (title, artist) => {
+    const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(title);
+    if (!m || nonLatin(m[1]) === nonLatin(m[2])) return title;
+    const own = nonLatin(m[1]) ? m[1] : m[2];
+    return norm(artist || "").includes(norm(own)) ? title : own;
+  };
+  const named = new Map(); // Spotify leaves out the names of songs far down a long list
+  function queueNow() { // { from, once, items: [{ key, title, artist, img, len, now, gone, play }] }
+    if (S.queue) {
+      const r = S.queue();
+      const mix = /^(.+?)\s+mix$/i.exec(r?.from || "");
+      return r && { from: mix ? ownHalf(mix[1], "") + " mix" : r.from, once: r.once, items: r.items.map((x) => ({ ...x, title: S.ytTitles ? ownHalf(x.title, x.artist) : x.title, play: () => S.playQueue(x.i) })) };
+    }
+    const t = info(), items = [];
+    if (t) items.push({ key: "now" + t.uri, title: t.title, artist: t.artist, img: t.img, len: fmt(t.dur), now: true, play: () => S.Player.togglePlay() });
+    (S.Queue?.nextTracks || []).forEach((n, i) => {
+      const c = n?.contextTrack, m = { ...named.get(c?.uri), ...c?.metadata };
+      if (!c?.uri || !/^spotify:(track|episode|local):/.test(c.uri) || m.hidden === "true") return;
+      items.push({ key: i + c.uri, uri: c.uri, title: m.title || "", artist: [m.artist_name, ...[1, 2, 3].map((k) => m["artist_name:" + k])].filter(Boolean).join(", ") || m.album_artist_name || "", img: imgUrl(m.image_url || m.image_small_url || ""), len: Number(m.duration) ? fmt(Number(m.duration)) : "", queued: n.provider === "queue", play: () => S.Platform.PlayerAPI.skipToNext({ uri: c.uri, uid: c.uid || null }) });
+    });
+    const d = S.Player.data;
+    return { from: d?.context?.metadata?.context_description || "", once: S.Player.getRepeat?.() === 2, items };
+  }
+  let naming = 0;
+  function nameSongs() { // ask Spotify for the missing names, once per song
+    const todo = [...new Set((S.Queue?.nextTracks || []).map((n) => n?.contextTrack).filter((c) => c?.uri?.startsWith("spotify:track:") && !c.metadata?.title && !named.has(c.uri)).map((c) => c.uri))].slice(0, 50);
+    if (S.queue || naming || !todo.length) return;
+    naming = 1;
+    (async () => {
+      for (const u of todo) named.set(u, {});
+      const r = await S.GraphQL.Request(gqlDef("decorateContextTracks"), { uris: todo });
+      for (const x of r?.data?.tracks || []) if (x?.uri && x.name) named.set(x.uri, { title: x.name, artist_name: (x.artists?.items || []).map((a) => a.profile?.name).filter(Boolean).join(", "), image_url: pickCover(x.albumOfTrack?.coverArt?.sources), duration: x.duration?.totalMilliseconds });
+    })().catch(() => {}).finally(() => { naming = 0; if (named.size > 400) named.clear(); drawQueue(); });
+  }
+  const pickCover = (src) => (src || []).slice().sort((a, b) => Math.abs((a.width || 300) - 200) - Math.abs((b.width || 300) - 200))[0]?.url || "";
+  let qKey = "", qAt = 0, qItems = [];
+  function drawQueue() {
+    if (!open || view !== "queue") return;
+    qAt = performance.now();
+    const r = queueNow(), list = (r?.items || []).filter((x) => x.title), key = (r?.from || "") + list.map((x) => x.key + x.title + !!x.now + x.img).join("\n");
+    nameSongs();
+    if (key === qKey) return;
+    const first = !qKey, top = el.ql.scrollTop;
+    qKey = key; qItems = list;
+    const at = list.findIndex((x) => x.now), left = list.length - at - 1;
+    const h = el.q.querySelector("h2");
+    h.textContent = r?.from || "Queue";
+    setLang(h, h.textContent);
+    el.q.querySelector("p").textContent = !list.length ? "" : left ? `${left} song${left === 1 ? "" : "s"} to come` : "This is the last song";
+    el.ql.replaceChildren(...list.map((x, i) => {
+      const b = document.createElement("button"), sl = songLang(x.title + x.artist);
+      b.className = "agl-b aq" + (x.now ? " now" : at > 0 && i < at ? " gone" : "");
+      b.dataset.i = i;
+      b.title = x.now ? "Playing now" : "Play " + x.title;
+      b.innerHTML = `<span class="pic"><img alt="" loading="lazy" decoding="async"><span>${x.now ? eq : ic.play}</span></span><span style="min-width:0"><b></b><small></small></span><time></time>`;
+      const im = b.querySelector("img");
+      im.onerror = () => im.remove();
+      if (x.img) im.src = x.img; else im.remove();
+      const n = b.querySelector("b"), a = b.querySelector("small");
+      n.textContent = x.title; setLang(n, x.title, sl);
+      a.textContent = x.artist; setLang(a, x.artist, sl);
+      b.querySelector("time").textContent = x.len || "";
+      return b;
+    }));
+    if (!list.length) el.ql.innerHTML = '<p class="aq-none">Nothing is queued. Play an album or a playlist and its songs appear here.</p>';
+    const now = el.ql.children[at];
+    if (first) el.ql.scrollTop = at > 0 && now ? now.offsetTop - el.ql.offsetTop - 6 : 0;
+    else el.ql.scrollTop = top;
+  }
+  el.ql.addEventListener("click", (e) => {
+    const b = e.target.closest(".aq"), x = qItems[b?.dataset.i];
+    if (!x || x.now) return;
+    Promise.resolve().then(x.play).catch(() => toast("Couldn't play that song"));
+    el.ql.querySelectorAll(".aq.now").forEach((n) => n.classList.remove("now"));
+    b.classList.add("now"); b.querySelector(".pic>span").innerHTML = eq;
+    setTimeout(() => { qKey ||= "?"; drawQueue(); }, 1200);
+  });
+  // the next song shows itself for the last seconds of this one
+  const UP_FOR = 20000;
+  let upNext = null, upKey = "";
+  function checkNext() {
+    if (view === "queue" && performance.now() - qAt > 1500) drawQueue();
+    const dur = S.Player.getDuration() || 0, left = dur - position();
+    let show = open && page !== "stats" && view === "lyrics" && el.card.hidden && dur > 60000 && left > 600 && left < UP_FOR;
+    if (show) {
+      const r = queueNow(), i = r && !r.once ? r.items.findIndex((x) => x.now) : -1, n = i >= 0 ? r.items.slice(i + 1).find((x) => x.title) : null;
+      if (n && n.key + n.title !== upKey) {
+        upKey = n.key + n.title;
+        const im = el.up.querySelector("img"), b = el.up.querySelector("b"), a = el.up.querySelector("i"), sl = songLang(n.title + n.artist);
+        if (n.img) im.src = n.img; else im.removeAttribute("src");
+        b.textContent = n.title; setLang(b, n.title, sl);
+        a.textContent = n.artist; setLang(a, n.artist, sl);
+      }
+      upNext = n;
+      show = !!n;
+    }
+    if (el.up.classList.contains("on") !== show) { el.up.classList.toggle("on", show); el.up.inert = !show; el.up.tabIndex = show ? 0 : -1; }
+  }
+  setInterval(() => { if (open && !document.hidden) checkNext(); }, 500);
+  el.up.addEventListener("click", () => { Promise.resolve().then(() => upNext?.play()).catch(() => S.Player.next()); el.up.classList.remove("on"); });
+  const credInPage = () => open && view === "credits";
+
+  // lyrics, queue and credits share one page: the cover stays, the right half changes
+  let view = "lyrics";
+  const where = () => (page === "lyrics" ? view : page);
+  function setView(v) {
+    view = v;
+    el.pLyrics.classList.toggle("v-queue", v === "queue");
+    el.pLyrics.classList.toggle("v-credits", v === "credits");
+    el.q.inert = v !== "queue";
+    el.cv.inert = v !== "credits";
+    if (v === "queue") { qKey = ""; drawQueue(); }
+    if (v === "credits") { if (credEl.parentNode !== el.cv) { el.cv.appendChild(credEl); credShown = true; credLoad(); } else if (credUri !== (info()?.uri || "")) credLoad(); }
+    else if (credEl.parentNode === el.cv) { credEl.remove(); credShown = false; }
+    checkNext();
+  }
+  function setPage(tab) {
+    const sub = tab === "queue" || tab === "credits", p = sub ? "lyrics" : tab;
     page = p;
+    setView(sub ? tab : "lyrics");
     el.pLyrics.classList.toggle("on", p === "lyrics");
     el.pStats.classList.toggle("on", p === "stats");
     el.pVideo.classList.toggle("on", p === "video");
     if (p === "video") Stage.reset(); else Stage.stop();
     closeCard();
-    for (const b of root.querySelectorAll(".agl-top [data-page]")) b.classList.toggle("on", b.dataset.page === p);
+    for (const b of root.querySelectorAll(".agl-top [data-page]")) b.classList.toggle("on", b.dataset.page === tab);
     placePill(open);
     if (p === "stats") renderStats();
     else { lastSec = -1; lastRatio = -1; active = -2; snap = true; }
     wake();
-    lyrButton.active = open && p === "lyrics";
+    lyrButton.active = open && tab === "lyrics";
   }
   function setOpen(v, p, toFull) {
     if (p) setPage(p);
-    if (v === open) { lyrButton.active = open && page === "lyrics"; return; }
+    if (v === open) { lyrButton.active = open && where() === "lyrics"; return; }
     if (!v) leavePage();
     open = v;
+    if (v) setView(view); // what it shows may have changed while it was closed
     root.classList.toggle("open", v);
     document.body.classList.toggle("agl-open", v);
     root.setAttribute("aria-hidden", String(!v));
-    lyrButton.active = v && page === "lyrics";
+    lyrButton.active = v && where() === "lyrics";
     cancelAnimationFrame(raf);
     if (v) {
       BG.start();
@@ -3902,7 +4078,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
     }
   }
-  const toggle = (p) => (open && page === p ? setOpen(false) : setOpen(true, p));
+  const toggle = (p) => (open && where() === p ? setOpen(false) : setOpen(true, p));
   var tuneLabel = () => { el.tv.textContent = offset === 0 ? "In sync" : `${(Math.abs(offset) / 1000).toFixed(2)}s ${offset > 0 ? "earlier" : "later"}`; };
   const nudge = (d, all) => {
     offset = Math.max(-3000, Math.min(3000, offset + d));
@@ -3967,6 +4143,8 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     if (e.altKey && (e.key === "l" || e.key === "L")) { e.preventDefault(); toggle("lyrics"); return; }
     if (e.altKey && (e.key === "s" || e.key === "S")) { e.preventDefault(); toggle("stats"); return; }
     if (e.altKey && e.code === "KeyV") { e.preventDefault(); toggle("video"); return; }
+    if (e.altKey && !e.ctrlKey && e.code === "KeyQ") { e.preventDefault(); toggle("queue"); return; }
+    if (e.altKey && !e.ctrlKey && e.code === "KeyC") { e.preventDefault(); toggle("credits"); return; }
     // in a browser Alt+D belongs to the address bar, unless Afterglow is open
     if (canDesk && e.altKey && e.code === "KeyD" && (open || deskWin || !S.hostName)) { e.preventDefault(); Desk.toggle(); return; }
     if (!open) return;
@@ -3979,7 +4157,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
   }, true);
 
   // Fetch lyrics and colours as soon as a song starts, so opening the view is instant.
-  S.Player.addEventListener("songchange", () => { lastSec = -1; startPlay(); reanchor(); load(); });
+  S.Player.addEventListener("songchange", () => { lastSec = -1; startPlay(); reanchor(); load(); if (open) { drawQueue(); if (view === "credits") credLoad(); checkNext(); } });
   S.Player.addEventListener("onplaypause", () => { if (open) { playIcon(); reanchor(); } });
   let lastProg = 0;
   S.Player.addEventListener("onprogress", () => {
@@ -3988,41 +4166,11 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     lastProg = p;
   });
 
-  /* ================= Afterglow Home, Credits and Library ================= */
-  // Three panels that sit inside Spotify's own layout:
-  //   Home     - a Now Playing card plus Spotify's recommendations, redrawn
-  //   Credits  - replaces Spotify's Now Playing view on the right
-  //   Library  - replaces Your Library on the left
-  // Each one hides itself and gives Spotify's own panel back if its data can't load.
-  const pic = {
-    search: '<svg viewBox="0 0 16 16"><path d="M7 1.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5M.25 7a6.75 6.75 0 1 1 12.096 4.12l3.184 3.185a.75.75 0 1 1-1.06 1.06L11.304 12.2A6.75 6.75 0 0 1 .25 7"/></svg>',
-    plus: '<svg viewBox="0 0 16 16"><path d="M8 1.25a.75.75 0 0 1 .75.75v5.25H14a.75.75 0 0 1 0 1.5H8.75V14a.75.75 0 0 1-1.5 0V8.75H2a.75.75 0 0 1 0-1.5h5.25V2A.75.75 0 0 1 8 1.25"/></svg>',
-    back: '<svg viewBox="0 0 16 16"><path d="M10.53 2.47a.75.75 0 0 1 0 1.06L6.06 8l4.47 4.47a.75.75 0 1 1-1.06 1.06l-5-5a.75.75 0 0 1 0-1.06l5-5a.75.75 0 0 1 1.06 0"/></svg>',
-    fwd: '<svg viewBox="0 0 16 16"><path d="M5.47 2.47a.75.75 0 0 1 1.06 0l5 5a.75.75 0 0 1 0 1.06l-5 5a.75.75 0 1 1-1.06-1.06L9.94 8 5.47 3.53a.75.75 0 0 1 0-1.06"/></svg>',
-    folder: '<svg viewBox="0 0 16 16"><path d="M1.5 3.25c0-.69.56-1.25 1.25-1.25h3.6c.33 0 .65.13.88.37l1.02 1.01h5c.69 0 1.25.56 1.25 1.25v7.62c0 .69-.56 1.25-1.25 1.25H2.75c-.69 0-1.25-.56-1.25-1.25z"/></svg>',
-    sort: '<svg viewBox="0 0 16 16"><path d="M2 3.25h12a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5m0 4h8a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5m0 4h4a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5"/></svg>',
-    tick: '<svg viewBox="0 0 16 16"><path d="M13.53 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06L6.5 10.19l5.97-5.97a.75.75 0 0 1 1.06 0"/></svg>',
-    pin: '<svg viewBox="0 0 16 16"><path d="M8.82.84a1 1 0 0 1 1.41 0l4.93 4.93a1 1 0 0 1 0 1.41l-1.1 1.1a1 1 0 0 1-1.06.23l-.73-.27-2.4 2.4.3 2.37a1 1 0 0 1-.29.84l-.62.62a1 1 0 0 1-1.41 0L5.5 12.12l-3.47 3.47a.75.75 0 0 1-1.06-1.06L4.44 11 2.1 8.68a1 1 0 0 1 0-1.41l.62-.62a1 1 0 0 1 .84-.29l2.37.3 2.4-2.4-.27-.73a1 1 0 0 1 .23-1.06z"/></svg>',
-  };
+  /* ================= credits ================= */
+  // Who made the song. In Spotify this replaces the Now Playing view on the right; on the lyrics page it is the Credits tab.
   const nonLatin = (s) => HAN.test(s) || KANA.test(s) || HANGUL.test(s);
   const creditLang = (s) => (KANA.test(s) ? "ja" : HANGUL.test(s) ? "ko" : HAN.test(s) ? "zh" : "en");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const stripHtml = (s) => String(s || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim();
-  const ctxUri = () => S.Player.data?.context?.uri || S.Player.data?.context_uri || "";
-  function toPath(uri) {
-    try { const p = S.URI?.fromString?.(uri)?.toURLPath?.(true); if (p) return p.startsWith("/") ? p : "/" + p; } catch {}
-    const a = String(uri).split(":");
-    if (a[1] === "user" && a[3] === "collection") return "/collection/tracks";
-    if (a[1] === "collection") return a[2] === "your-episodes" ? "/collection/episodes" : "/collection/tracks";
-    return "/" + a[1] + "/" + a[2];
-  }
-  const go = (uri) => { try { S.Platform.History.push(toPath(uri)); } catch {} };
-  function pickSrc(src) {
-    const list = (src || []).filter((x) => x?.url);
-    if (!list.length) return "";
-    const best = list.slice().sort((a, b) => Math.abs((a.width || 300) - 300) - Math.abs((b.width || 300) - 300))[0];
-    return imgUrl(best.url);
-  }
   const eq = '<span class="ag-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
 
   const panelCss = document.createElement("style");
@@ -4298,7 +4446,6 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     }
   }
 
-  /* ---------- Credits (replaces Spotify's Now Playing view) ---------- */
   const credCss = document.createElement("style");
   credCss.textContent = `
 #agl-cred .ac-in{padding:22px 22px 28px}
@@ -4384,6 +4531,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
   const GQL = {
     getTrack: "e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b",
     queryArtistOverview: "eafb1620d783ece118e72fbfede2b0064483e029d3c1aafafa1c2de0e25a89e7",
+    decorateContextTracks: "383de00240775c39a6afe0b1055dc562b2a3930894201f9762f3fc32a74971c7",
     queryTrackCreditsGroupedModal: "c5ac6204bd7548b8c191923166af82bd119ae3ac6d775354d56ed0dbe54bba3d",
   };
   function gqlDef(name) {
@@ -4395,6 +4543,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
   const worldMemo = new Map();
   async function worldStats(t) {
     if (worldMemo.has(t.uri)) return worldMemo.get(t.uri);
+    if (S.world) { const w = await S.world(t); if (w) worldMemo.set(t.uri, w); return w; }
     const w = { plays: null, pop: null, artists: [] }, note = {};
     const ask = async (name, vars) => {
       const def = gqlDef(name);
@@ -4451,13 +4600,14 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     w ||= { plays: null, pop: null, artists: [] };
     let h = "";
     // Spotify shows no number under 1,000 plays
-    if (w.plays != null) h += `<div class="aw-n">${w.plays < 1000 ? "Under 1,000" : w.plays.toLocaleString("en")}</div><div class="aw-s">plays worldwide on Spotify</div>`;
+    if (w.plays != null) h += `<div class="aw-n">${w.plays < 1000 ? "Under 1,000" : w.plays.toLocaleString("en")}</div><div class="aw-s">${w.where || "plays worldwide on Spotify"}</div>`;
     if (w.pop != null) h += `<div class="aw-bar" role="img" aria-label="Popularity ${w.pop} out of 100"><i style="width:${Math.max(1, Math.min(100, w.pop))}%"></i></div><div class="aw-s" title="Spotify's own score. It mostly counts recent plays, so an old hit can score low.">Popularity right now: ${w.pop} out of 100</div>`;
     if (rest?.length) h += `<div class="aw-l">${restHtml(rest)}</div>`;
     for (const a of w.artists) if (a.month) h += `<div class="aw-a">${esc(a.name)}</div><div class="aw-s">${short(a.month)} monthly listeners${a.rank ? `, no. ${a.rank.toLocaleString("en")} in the world` : ""}${a.cities.length ? `<br>Most in ${esc(a.cities.join(", "))}` : ""}</div>`;
     return h && `<div class="ac-kick" style="margin-top:0">Around the world</div>` + h;
   }
-  async function spotifyCredits(uri) {
+  async function spotifyCredits(uri, t, lang) {
+    if (S.credits) return (await S.credits(t, lang).catch(() => null)) || { list: [], sources: [] };
     const list = [];
     let sources = [];
     try {
@@ -4687,10 +4837,15 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
       if (g[k].length || (k === "write" && (g.lyr.length || g.comp.length))) continue;
       for (const e of d.more || []) if (e.k === k) { add(k, e, nonLatin(e.name) ? e.name : ""); if (e.lat) g[k][g[k].length - 1].name = e.lat; }
     }
-    if (g.lyr.length || g.comp.length) g.write = g.write.filter((x) => ![...g.lyr, ...g.comp].some((v) => v.key === x.key || v.nat === x.name));
-    if (!g.perf.length && d.t) for (const a of S.Player.data?.item?.artists || []) add("perf", { name: a.name, uri: a.uri, role: "" });
+        if (!g.perf.length && d.t) for (const a of S.Player.data?.item?.artists || []) add("perf", { name: a.name, uri: a.uri, role: "" });
     // original-script names already found
     for (const k of ROLES) for (const x of g[k]) if (!x.nat && d.nat[x.key]) x.nat = d.nat[x.key];
+    // 藤井風 and 藤井 風 are one person: one spelling everywhere, and no "written by" for someone already named for the words or the music
+    const bare = (v) => String(v || "").toLowerCase().replace(/[\s·・.]+/g, "");
+    const known = Object.entries(d.nat).map(([lat, nat]) => [bare(nat), nat, lat]);
+    for (const k of ROLES) for (const x of g[k]) { const f = x.nat && known.find((v) => v[0] === bare(x.nat)); if (f) { x.nat = f[1]; if (nonLatin(x.name)) x.name = d.list.find((e) => e.name.toLowerCase() === f[2])?.name || x.name; } }
+    const one = (x, v) => v.key === x.key || bare(v.nat || v.name) === bare(x.nat || x.name);
+    if (g.lyr.length || g.comp.length) g.write = g.write.filter((x) => ![...g.lyr, ...g.comp].some((v) => one(x, v)));
     return g;
   }
   function nameHtml(x, k) {
@@ -4715,11 +4870,11 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     }
     if (g.perf.length) C.artist.textContent = g.perf.map((x) => x.nat || x.name).join(", ");
     C.body.innerHTML = html || `<div class="ac-empty">Nobody has listed the credits for this song yet.</div>`;
-    const via = ["Spotify"];
+    const via = S.credits ? (d.list.length ? ["YouTube Music"] : []) : ["Spotify"];
     if (d.lyr.length) via.push("the lyrics");
     for (const e of d.more || []) if (!via.includes(e.src)) via.push(e.src);
     if (d.usedNames) via.push("Wikidata/MusicBrainz");
-    C.foot.innerHTML = `${d.sources.length ? `<p>℗ ${esc(d.sources.join(" · "))}</p>` : ""}<p>Credits from ${via.join(", ")}.</p>`;
+    C.foot.innerHTML = `${d.sources.length ? `<p>℗ ${esc(d.sources.join(" · "))}</p>` : ""}${via.length ? `<p>Credits from ${via.length > 1 ? via.slice(0, -1).join(", ") + " and " + via[via.length - 1] : via[0]}.</p>` : ""}`;
     C.world.innerHTML = worldHtml(d.world, d.rest);
     // fill in original-script names as they arrive
     if (lang === "en" && !nonLatin(d.t.title + d.t.artist)) return;
@@ -4742,18 +4897,19 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     credOpenOther = false;
     credUri = t?.uri || "";
     C.cover.src = t?.img || "";
-    setWords(C.title, t ? t.title : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
+    setWords(C.title, t ? shortTitle(t) : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
     C.artist.textContent = t ? t.artist : "";
     C.album.textContent = t?.album && !sameName(t.album, t.title) ? t.album : "";
     C.foot.textContent = "";
     C.world.textContent = "";
     credData = null;
-    if (!t || !t.uri.startsWith("spotify:track:")) { C.body.innerHTML = `<div class="ac-empty">${t ? "Credits are only available for songs." : "Play a song to see who made it."}</div>`; return; }
+    if (!t || !(S.credits || t.uri.startsWith("spotify:track:"))) { C.body.innerHTML = `<div class="ac-empty">${t ? "Credits are only available for songs." : "Play a song to see who made it."}</div>`; return; }
     C.body.innerHTML = '<div class="ac-sk" style="width:60%"></div><div class="ac-sk" style="width:85%"></div><div class="ac-sk" style="width:70%"></div><div class="ac-sk" style="width:50%"></div>';
-    const sp = await spotifyCredits(t.uri);
+    const words = () => (built?.uri === t.uri ? (built.c?.lines || []).slice(0, 12).map((l) => l.text).join(" ") : "");
+    const sp = await spotifyCredits(t.uri, t, songLang(t.title + " " + t.artist + " " + words()));
     if (tok !== credTok) return;
-    const lyrText = built?.uri === t.uri ? (built.c?.lines || []).slice(0, 12).map((l) => l.text).join(" ") : "";
-    credData = { t, list: sp.list, sources: sp.sources, lyr: lyricCredits(t.uri), lang: creditLang(t.title + " " + t.artist + " " + lyrText), nat: {}, usedNames: false, nameLang: songLang(t.title + " " + t.artist + " " + lyrText) };
+    const lyrText = words();
+    credData = { t, list: sp.list, sources: sp.sources, lyr: lyricCredits(t.uri), lang: creditLang(t.title + " " + t.artist + " " + lyrText), nat: sp.nat || {}, usedNames: false, nameLang: songLang(t.title + " " + t.artist + " " + lyrText) };
     credRender();
     worldStats(t).then((w) => { if (tok === credTok && credData) { credData.world = w; C.world.innerHTML = worldHtml(w, credData.rest); } }).catch(() => {});
     elsewhere(t).then((r) => { if (tok === credTok && credData && r.length) { credData.rest = r; C.world.innerHTML = worldHtml(credData.world, r); } }).catch(() => {});
@@ -4778,15 +4934,49 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     const lyrText = (built.c?.lines || []).slice(0, 12).map((x) => x.text).join(" ");
     const lang = creditLang(credData.t.title + " " + credData.t.artist + " " + lyrText);
     const nameLang = songLang(credData.t.title + " " + credData.t.artist + " " + lyrText);
-    if (l.length !== credData.lyr.length || lang !== credData.lang || nameLang !== credData.nameLang) { credData.lyr = l; credData.lang = lang; credData.nameLang = nameLang; credRender(); }
+    if (l.length !== credData.lyr.length || lang !== credData.lang || nameLang !== credData.nameLang) { if (S.credits && nameLang !== credData.nameLang) return void credLoad(); credData.lyr = l; credData.lang = lang; credData.nameLang = nameLang; credRender(); }
   };
   credEl.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { credOpenOther = true; credRender(); return; }
     const g = e.target.closest("[data-go]");
     if (g) go(g.dataset.go);
   });
+  /* ================= Afterglow Home, Credits and Library ================= */
+  // Three panels that sit inside Spotify's own layout:
+  //   Home     - a Now Playing card plus Spotify's recommendations, redrawn
+  //   Credits  - replaces Spotify's Now Playing view on the right
+  //   Library  - replaces Your Library on the left
+  // Each one hides itself and gives Spotify's own panel back if its data can't load.
+  const pic = {
+    search: '<svg viewBox="0 0 16 16"><path d="M7 1.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5M.25 7a6.75 6.75 0 1 1 12.096 4.12l3.184 3.185a.75.75 0 1 1-1.06 1.06L11.304 12.2A6.75 6.75 0 0 1 .25 7"/></svg>',
+    plus: '<svg viewBox="0 0 16 16"><path d="M8 1.25a.75.75 0 0 1 .75.75v5.25H14a.75.75 0 0 1 0 1.5H8.75V14a.75.75 0 0 1-1.5 0V8.75H2a.75.75 0 0 1 0-1.5h5.25V2A.75.75 0 0 1 8 1.25"/></svg>',
+    back: '<svg viewBox="0 0 16 16"><path d="M10.53 2.47a.75.75 0 0 1 0 1.06L6.06 8l4.47 4.47a.75.75 0 1 1-1.06 1.06l-5-5a.75.75 0 0 1 0-1.06l5-5a.75.75 0 0 1 1.06 0"/></svg>',
+    fwd: '<svg viewBox="0 0 16 16"><path d="M5.47 2.47a.75.75 0 0 1 1.06 0l5 5a.75.75 0 0 1 0 1.06l-5 5a.75.75 0 1 1-1.06-1.06L9.94 8 5.47 3.53a.75.75 0 0 1 0-1.06"/></svg>',
+    folder: '<svg viewBox="0 0 16 16"><path d="M1.5 3.25c0-.69.56-1.25 1.25-1.25h3.6c.33 0 .65.13.88.37l1.02 1.01h5c.69 0 1.25.56 1.25 1.25v7.62c0 .69-.56 1.25-1.25 1.25H2.75c-.69 0-1.25-.56-1.25-1.25z"/></svg>',
+    sort: '<svg viewBox="0 0 16 16"><path d="M2 3.25h12a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5m0 4h8a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5m0 4h4a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5"/></svg>',
+    tick: '<svg viewBox="0 0 16 16"><path d="M13.53 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06L6.5 10.19l5.97-5.97a.75.75 0 0 1 1.06 0"/></svg>',
+    pin: '<svg viewBox="0 0 16 16"><path d="M8.82.84a1 1 0 0 1 1.41 0l4.93 4.93a1 1 0 0 1 0 1.41l-1.1 1.1a1 1 0 0 1-1.06.23l-.73-.27-2.4 2.4.3 2.37a1 1 0 0 1-.29.84l-.62.62a1 1 0 0 1-1.41 0L5.5 12.12l-3.47 3.47a.75.75 0 0 1-1.06-1.06L4.44 11 2.1 8.68a1 1 0 0 1 0-1.41l.62-.62a1 1 0 0 1 .84-.29l2.37.3 2.4-2.4-.27-.73a1 1 0 0 1 .23-1.06z"/></svg>',
+  };
+  const stripHtml = (s) => String(s || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim();
+  const ctxUri = () => S.Player.data?.context?.uri || S.Player.data?.context_uri || "";
+  function toPath(uri) {
+    try { const p = S.URI?.fromString?.(uri)?.toURLPath?.(true); if (p) return p.startsWith("/") ? p : "/" + p; } catch {}
+    const a = String(uri).split(":");
+    if (a[1] === "user" && a[3] === "collection") return "/collection/tracks";
+    if (a[1] === "collection") return a[2] === "your-episodes" ? "/collection/episodes" : "/collection/tracks";
+    return "/" + a[1] + "/" + a[2];
+  }
+  const go = (uri) => { try { S.Platform.History.push(toPath(uri)); } catch {} };
+  function pickSrc(src) {
+    const list = (src || []).filter((x) => x?.url);
+    if (!list.length) return "";
+    const best = list.slice().sort((a, b) => Math.abs((a.width || 300) - 300) - Math.abs((b.width || 300) - 300))[0];
+    return imgUrl(best.url);
+  }
+  /* ---------- Credits in Spotify's right side bar ---------- */
   const npvClass = "Dm_tXf4_OMK2m7UbfxgV"; // Spotify's class for "right panel shows Now Playing"
   function placeCred() {
+    if (credInPage()) return;
     const rs = document.querySelector(".Root__right-sidebar");
     const npv = rs && rs.offsetWidth > 120 && (rs.classList.contains(npvClass) || rs.querySelector(".main-nowPlayingView-panel")); // the Queue shares the other main-nowPlayingView-* names
     if (credOn && npv) {

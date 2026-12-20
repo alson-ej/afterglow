@@ -5,10 +5,10 @@ Afterglow has no server, no account and no analytics. To find lyrics, credits an
 | Service | Used for |
 | --- | --- |
 | Spotify | Lyrics, credits, stats, play counts (Spotify version) |
-| YouTube Music | Lyrics and original-language titles (YouTube Music versions) |
+| YouTube Music | Lyrics, credits, plays and original-language titles (YouTube Music versions) |
 | Musixmatch, Deezer, Kugou, QQ Music, LRCLIB, AMLL TTML DB (GitHub) | Lyrics |
-| QQ Music, NetEase Cloud Music, Deezer | Popularity (Spotify version) |
-| MusicBrainz, Wikidata | Original-language names (Spotify version) |
+| QQ Music, NetEase Cloud Music, Deezer | Popularity (Spotify and ytmdesktop versions) |
+| MusicBrainz, Wikidata | Original-language names |
 | Google Translate | Lyric lines, only when you turn on romanisation or translation |
 | Last.fm | Only if you connect it. Your key stays on your computer and is sent only to Last.fm |
 | Google Fonts, jsDelivr | Fonts, and the Chinese script converter |

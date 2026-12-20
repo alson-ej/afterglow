@@ -1,11 +1,11 @@
-// Afterglow 1.1.2 for YouTube Music: synced lyrics, listening stats and album-art colours.
+// Afterglow 1.2.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.2";
+  window.__afterglow = "1.2.0";
 
   /* ================= styles ================= */
   const css = `
@@ -74,7 +74,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 #agl.turning .agl-page.on,#agl.turning .agl-top,#agl.turning .agl-win{opacity:0;transition:opacity .14s ease}
 
 /* ---------- lyrics page ---------- */
-.agl-grid{height:100%;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:5vw;padding:76px 7vw 64px;align-items:center}
+.agl-grid{height:100%;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:5vw;padding:76px 7vw 64px;align-items:center}
 .agl-side{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:min(520px,54vh,var(--cover,520px));justify-self:center}
 .agl-art{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);background:rgba(255,255,255,.08)}
 .agl-art img{width:100%;height:100%;object-fit:cover;display:block}
@@ -92,6 +92,58 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-ctrl .agl-ic svg{width:22px;height:22px}
 .agl-ctrl .agl-play svg{width:22px;height:22px}
 .agl-lyr{position:relative;height:100%;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
+/* the queue and the credits take the lyrics' place, next to the cover */
+.agl-grid>.agl-lyr,.agl-grid>.agl-q,.agl-grid>.agl-cv{grid-column:2;grid-row:1;transition:opacity .3s ease,translate .6s var(--sp),visibility 0s .3s}
+.agl-q,.agl-cv{position:relative;height:100%;min-width:0;max-width:620px;opacity:0;visibility:hidden;translate:28px 0}
+.agl-lyrics.v-queue .agl-q,.agl-lyrics.v-credits .agl-cv{opacity:1;visibility:visible;translate:none;transition:opacity .35s ease .08s,translate .6s var(--sp) .08s}
+.agl-lyrics:is(.v-queue,.v-credits) .agl-lyr{opacity:0;visibility:hidden;translate:-28px 0}
+.agl-lyrics:is(.v-queue,.v-credits) .agl-foot{display:none}
+.agl-q{display:flex;flex-direction:column;padding-top:20px}
+.agl-q header{flex:none;padding:0 12px 14px}
+.agl-q h2{margin:0;font-size:clamp(24px,2vw,32px);font-weight:750;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-q p{margin:4px 0 0;font-size:14px;font-weight:500;color:rgba(255,255,255,.7)}
+.agl-ql{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 48px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent)}
+.aq{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;padding:8px 12px;border-radius:12px;text-align:left;transition:background .15s;content-visibility:auto;contain-intrinsic-size:auto 68px}
+.aq:hover,.aq:focus-visible{background:rgba(255,255,255,.1)}
+.aq .pic{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.aq .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.aq .pic>span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.48);opacity:0;transition:opacity .15s}
+.aq .pic svg{width:16px;height:16px;fill:#fff}
+.aq:hover .pic>span,.aq:focus-visible .pic>span,.aq.now .pic>span{opacity:1}
+.aq .ag-eq i{background:#fff}
+.aq b{display:block;font-size:16px;font-weight:650;line-height:1.35;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aq small{display:block;margin-top:2px;font-size:13.5px;font-weight:500;line-height:1.35;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aq time{font-size:13px;font-weight:500;color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+.aq.gone{opacity:.5}
+.aq.gone:hover{opacity:1}
+.aq-none{padding:12px;font-size:16px;font-weight:500;line-height:1.5;color:rgba(255,255,255,.78)}
+.agl-cv{--spice-text:#fff;--spice-subtext:rgba(255,255,255,.72);--spice-button:#fff;--spice-main:transparent;--spice-rgb-text:255,255,255;--spice-rgb-button:0,0,0;--spice-highlight-elevated:rgba(255,255,255,.1)}
+#agl .agl-cv #agl-cred{border-radius:0}
+#agl .agl-cv .ac-top{display:none}
+#agl .agl-cv .ac-in{display:flex;flex-direction:column;padding:20px 12px 48px}
+#agl .agl-cv .ac-in>.ac-kick{display:none}
+#agl .agl-cv .ac-world{order:1;margin:34px 0 0}
+#agl .agl-cv .ac-foot{order:2;margin-top:30px}
+#agl .agl-cv .ac-kick{font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;color:rgba(255,255,255,.7);margin-top:0}
+#agl .agl-cv .ac-kick::after{display:none}
+#agl .agl-cv .ac-row{grid-template-columns:132px minmax(0,1fr);gap:20px;padding:16px 0}
+#agl .agl-cv .ac-role b{font-size:15px;font-weight:600}
+#agl .agl-cv .ac-role span{font-size:12.5px;letter-spacing:0}
+#agl .agl-cv .ac-n .nat{font-size:clamp(18px,1.45vw,22px);font-weight:700;letter-spacing:-.01em}
+#agl .agl-cv .ac-n .lat{font-size:13.5px;margin-top:2px}
+#agl .agl-cv .aw-n{font-size:clamp(34px,3vw,46px)}
+#agl .agl-cv .aw-s,#agl .agl-cv .aw-p{font-size:14px}
+#agl .agl-cv .ag-scroll{-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 56px),transparent)}
+/* the next song, for the last seconds of this one: in the empty strip under the cover */
+.agl-up{position:absolute;left:24px;bottom:12px;z-index:3;display:flex;align-items:center;gap:12px;max-width:min(360px,40vw);padding:4px 14px 4px 4px;border-radius:10px;text-align:left;opacity:0;visibility:hidden;translate:0 14px;transition:opacity .4s ease,translate .6s var(--sp),visibility 0s .4s,background .15s}
+.agl-up.on{opacity:1;visibility:visible;translate:none;transition:opacity .5s ease,translate .7s var(--sp),background .15s}
+.agl-up:hover{background:rgba(255,255,255,.12)}
+.agl-up img{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:rgba(255,255,255,.1)}
+.agl-up span{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;min-width:0;line-height:1.35}
+.agl-up small{font-size:13px;font-weight:500;color:rgba(255,255,255,.66);grid-row:1/3;align-self:center;margin-right:4px}
+.agl-up :is(b,i){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.agl-up b{font-size:14px;font-weight:650}
+.agl-up i{font-size:13px;font-weight:500;color:rgba(255,255,255,.72)}
 .agl-lines{position:absolute;left:0;right:0;top:0;padding:0 1vw 60vh 0;will-change:transform}
 .agl-lines.hand{transition:transform .3s cubic-bezier(.2,.7,.2,1)} /* you are scrolling */
 .agl-lines.drift{transition:transform .6s linear} /* lyrics without timing creep along */
@@ -206,8 +258,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .st-lfm .lf-help{font-size:12.5px;margin-top:14px}
 .st-lfm-edit{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-@media (max-width:900px){.agl-grid{grid-template-columns:minmax(0,1fr);padding:76px 7vw 40px}.agl-side{display:none}.st-body{grid-template-columns:1fr}.st-collage{width:min(80vw,50vh)}}
-@media (prefers-reduced-motion:reduce){#agl .agl-lines,#agl .agl-line,#agl .agl-gap,#agl .agl-page,#agl .agl-pill,#agl .agl-side{transition-duration:.01s;scale:none}#agl .agl-shimmer,#agl .agl-fixm{animation:none}}
+@media (max-width:900px){.agl-grid>.agl-lyr,.agl-grid>.agl-q,.agl-grid>.agl-cv{grid-column:1}.agl-grid{grid-template-columns:minmax(0,1fr);padding:76px 7vw 64px}.agl-side{display:none}.st-body{grid-template-columns:1fr}.st-collage{width:min(80vw,50vh)}}
+@media (prefers-reduced-motion:reduce){#agl .agl-lines,#agl .agl-line,#agl .agl-gap,#agl .agl-page,#agl .agl-pill,#agl .agl-side,#agl .agl-lyr,#agl .agl-q,#agl .agl-cv,#agl .agl-up{transition-duration:.01s;scale:none}#agl .agl-shimmer,#agl .agl-fixm{animation:none}}
 .agl-desk[hidden]{display:none}
 .agl-desk.lit{background:rgba(255,255,255,.9);color:var(--ink,#222)}
 /* ---------- lyric video ---------- */
@@ -419,7 +471,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   root.setAttribute("aria-hidden", "true");
   root.innerHTML = `
 <div class="agl-bg"><canvas class="agl-gl"></canvas><div class="agl-shade"></div></div>
-<div class="agl-top"><div class="agl-seg" role="tablist"><i class="agl-pill"></i><button class="agl-b on" data-page="lyrics">Lyrics</button><button class="agl-b" data-page="video" title="This song as a lyric video (Alt+V)">Video</button><button class="agl-b" data-page="stats">Stats</button></div></div>
+<div class="agl-top"><div class="agl-seg" role="tablist"><i class="agl-pill"></i><button class="agl-b on" data-page="lyrics">Lyrics</button><button class="agl-b" data-page="queue" title="What plays next: click a song to play it (Alt+Q)">Queue</button><button class="agl-b" data-page="credits" title="Who made this song (Alt+C)">Credits</button><button class="agl-b" data-page="video" title="This song as a lyric video (Alt+V)">Video</button><button class="agl-b" data-page="stats">Stats</button></div></div>
 <div class="agl-win">
   <button class="agl-b agl-ic agl-desk" data-a="desk" title="Mini lyrics: a small window that stays on top (Alt+D)" aria-label="Mini lyrics" hidden>${ic.desk}</button>
   <button class="agl-b agl-ic" data-a="full" title="Fullscreen">${ic.full}</button>
@@ -438,6 +490,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
       </div>
     </section>
     <section class="agl-lyr"><div class="agl-lines"></div></section>
+    <section class="agl-q" aria-label="Queue" inert><header><h2></h2><p></p></header><div class="agl-ql"></div></section>
+    <section class="agl-cv" aria-label="Credits" inert></section>
   </div>
   <div class="agl-foot">
     <div class="agl-chip" title="If lyrics run ahead of or behind the music (for example with Bluetooth headphones), nudge them here. Applies to every song.">
@@ -480,6 +534,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
     <div class="cd-tools"><div class="agl-seg"><button class="agl-b" data-shape="square">Square</button><button class="agl-b" data-shape="story">Story</button><button class="agl-b" data-shape="wide">Wide</button></div>
     <div class="agl-chip"><button class="agl-b" data-card="copy">Copy image</button><button class="agl-b" data-card="save">Save</button></div><button class="agl-b cd-x" data-card="close">Done</button></div></div>
 </div></div>
+<button class="agl-b agl-up" title="Play it now" tabindex="-1" inert><img alt=""><span><small>Next</small><b></b><i></i></span></button>
 <div class="agl-toast" role="status"></div>`;
   document.body.appendChild(root);
   const q = (s) => root.querySelector(s);
@@ -527,7 +582,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   const el = {
     bg: q(".agl-bg"), gl: q(".agl-gl"), toast: q(".agl-toast"), tv: q(".agl-tv"), src: q(".agl-src"), srcw: q(".agl-srcw"), voicew: q(".agl-voicew"), voiceb: q(".agl-voiceb"), fixw: q(".agl-fixw"), unmark: q('[data-a="unmark"]'), subb: q(".agl-subb"), alignw: q(".agl-alignw"), align: q(".agl-align"), img: q(".agl-art img"),
     title: q(".agl-title"), artist: q(".agl-artist"), album: q(".agl-album"), bar: q(".agl-track b"), track: q(".agl-track"),
-    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"),
+    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"), q: q(".agl-q"), ql: q(".agl-ql"), cv: q(".agl-cv"), up: q(".agl-up"),
     pLyrics: q(".agl-lyrics"), pStats: q(".agl-stats"), pVideo: q(".agl-video"), stage: q(".vd-stage"), desk: q(".agl-desk"),
     card: q(".agl-card"), cardList: q(".cd-list"), cardView: q(".cd-view"),
     stTitle: q(".st-title"), stSub: q(".st-sub"), collage: q(".st-collage"), list: q(".st-list"),
@@ -645,7 +700,7 @@ void main(){
     const d = lastDesign, h = d.dom.h, c = Math.min(d.dom.c, 0.12);
     const t = (L, k) => Col.hex(Col.lch(L, c * k, h));
     const acc = Col.hex(Col.lch(0.78, Math.max(0.1, Math.min(d.acc.c * 1.1, 0.17)), d.acc.h));
-    S.writeTheme({ page: t(0.17, 0.5), bar: t(0.215, 0.5), raised: t(0.24, 0.5), acc, img: designFor, home: "ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer){--ytmusic-content-width:min(1480px,calc(100% - clamp(40px,7vw,112px)))}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)>#background{display:none !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)>.background-gradient{background:none !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-section-list-renderer>#header{height:auto !important;margin:0 0 30px}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer{width:var(--ytmusic-content-width) !important;max-width:none !important;height:auto !important;margin:0 auto !important;padding:0 !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer #chips{height:auto !important;padding:0 !important;gap:8px;scrollbar-width:none}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar{display:none}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer{height:auto !important;padding:0 !important;margin:0 !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer .gradient-box{margin:0 !important;border-radius:999px !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer a{height:34px !important;padding:0 4px !important;border-radius:999px !important;border:0 !important;display:flex !important;align-items:center}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer:not([is-selected]) a{background:rgba(255,255,255,.07) !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer:not([is-selected]) a:hover{background:rgba(255,255,255,.13) !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer .text{font:600 13px/1.2 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\n\nytmusic-browse-response ytmusic-carousel-shelf-renderer{margin:0 0 40px !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #header-group{width:var(--ytmusic-content-width);max-width:none !important;margin:0 auto !important;padding:0 !important;gap:6px !important;align-items:center}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer{min-width:0}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .details{align-items:center !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .title{font:750 22px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;letter-spacing:-.02em !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .strapline{font:600 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;text-transform:none !important;color:rgba(255,255,255,.62) !important;margin:0 !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer ytmusic-thumbnail-renderer.image{width:44px !important;min-width:44px !important;height:44px !important;margin-right:12px !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost{height:32px !important;padding:0 12px !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:rgba(255,255,255,.66) !important;font:650 13px/1 Inter,Roboto,\"Segoe UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost:hover{background:rgba(255,255,255,.08) !important;color:#fff !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer>.ytmusic-shelf>#header-group>.button-group{align-items:center;gap:2px}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button{width:32px !important;height:32px !important;padding:6px !important;margin:0 !important;border:0 !important;box-sizing:border-box;border-radius:50%;transition:background .15s,opacity .15s}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button:hover,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button:hover{background:rgba(255,255,255,.08)}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button[disabled],ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button[disabled]{opacity:.3 !important}\n\nytmusic-browse-response ytmusic-carousel{margin:14px 0 0 !important;container:agl-row/inline-size;--agl-n:7;--agl-m:4}\nytmusic-browse-response ytmusic-carousel #items{scrollbar-width:none;padding:4px 0 2px;row-gap:16px !important;width:var(--ytmusic-content-width) !important;margin:0 auto !important}\nytmusic-browse-response ytmusic-carousel #items>*:is(:first-child,:nth-child(-n+4),:last-child){padding-left:0 !important;padding-right:0 !important}\nytmusic-browse-response ytmusic-carousel #items::-webkit-scrollbar{display:none}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"])){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"]))>*{width:auto !important;min-width:0}\nytmusic-browse-response ytmusic-carousel #items{--agl-cols:8;--agl-rows:4}\n@container agl-row (max-width:1500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:7}}\n@container agl-row (max-width:1320px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:6;--agl-rows:3}}\n@container agl-row (max-width:1080px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:5}}\n@container agl-row (max-width:900px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:4;--agl-rows:2}}\n@container agl-row (max-width:680px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:3}}\n@container agl-row (max-width:500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:2;--agl-rows:1}}\n\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{border-radius:14px !important;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper img{border-radius:0 !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:has(ytmusic-thumbnail-renderer[thumbnail-crop*=\"CIRCLE\"]) .image-wrapper{border-radius:50% !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(0,0,0,.7)}\nytmusic-browse-response ytmusic-two-row-item-renderer .details{margin-top:12px !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group{margin:0 !important;height:auto !important;max-height:none !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;display:block !important;font:650 14.5px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group :is(.title,.title a){font:inherit !important;display:inline !important;white-space:nowrap !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .subtitle{margin-top:3px !important;height:auto !important;max-height:none !important;white-space:normal !important;font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;color:rgba(255,255,255,.62) !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical;overflow:hidden}\n\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-responsive-list-item-renderer):not(:has(>ytmusic-two-row-item-renderer)){gap:10px !important;grid-template-rows:repeat(var(--ytmusic-carousel-num-items-per-column,4),64px) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - 10px*(var(--agl-rows) - 1))/var(--agl-rows)) !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer{width:auto !important;min-width:0;height:64px !important;padding:0 !important;border:0 !important;border-radius:14px !important;overflow:hidden;background:rgba(255,255,255,.05);box-sizing:border-box;transition:background .15s}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:hover{background:rgba(255,255,255,.09)}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items{width:64px !important;height:64px !important;margin:0 14px 0 0 !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer{border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer,ytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items yt-img-shadow{width:64px !important;height:64px !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .title-column .title{font:650 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns .flex-column{font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns>.flex-column~.flex-column{display:none !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:is([play-button-state=\"playing\"],[play-button-state=\"paused\"],[play-button-state=\"loading\"]) .title-column .title{color:var(--agl-acc,#fff) !important}\n@media (prefers-reduced-motion:reduce){ytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{transition:none}ytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:none}}\nytmusic-mealbar-promo-renderer,ytmusic-popup-container tp-yt-iron-dropdown:has(ytmusic-mealbar-promo-renderer),tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer){display:none !important}\n\nytmusic-guide-entry-renderer tp-yt-paper-item{border-radius:12px !important}\nytmusic-guide-entry-renderer .title{font:600 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-guide-entry-renderer .subtitle{font:450 12px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-app-layout[player-ui-state=\"MINIPLAYER\"] ytmusic-player#player:not(:has(.ad-showing)){opacity:0 !important;pointer-events:none !important}\n" });
+    S.writeTheme({ page: t(0.17, 0.5), bar: t(0.215, 0.5), raised: t(0.24, 0.5), acc, img: designFor, home: "ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer){--ytmusic-content-width:min(1480px,calc(100% - clamp(40px,7vw,112px)))}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)>#background{display:none !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)>.background-gradient{background:none !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-section-list-renderer>#header{height:auto !important;margin:0 0 30px}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer{width:var(--ytmusic-content-width) !important;max-width:none !important;height:auto !important;margin:0 auto !important;padding:0 !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer #chips{height:auto !important;padding:0 !important;gap:8px;scrollbar-width:none}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar{display:none}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer{height:auto !important;padding:0 !important;margin:0 !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer .gradient-box{margin:0 !important;border-radius:999px !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer a{height:34px !important;padding:0 4px !important;border-radius:999px !important;border:0 !important;display:flex !important;align-items:center}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer:not([is-selected]) a{background:rgba(255,255,255,.07) !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer:not([is-selected]) a:hover{background:rgba(255,255,255,.13) !important}\nytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer) ytmusic-chip-cloud-chip-renderer .text{font:600 13px/1.2 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\n\nytmusic-browse-response ytmusic-carousel-shelf-renderer{margin:0 0 40px !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #header-group{width:var(--ytmusic-content-width);max-width:none !important;margin:0 auto !important;padding:0 !important;gap:6px !important;align-items:center}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer{min-width:0}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .details{align-items:center !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .title{font:750 22px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;letter-spacing:-.02em !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .strapline{font:600 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;text-transform:none !important;color:rgba(255,255,255,.62) !important;margin:0 !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer ytmusic-thumbnail-renderer.image{width:44px !important;min-width:44px !important;height:44px !important;margin-right:12px !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost{height:32px !important;padding:0 12px !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:rgba(255,255,255,.66) !important;font:650 13px/1 Inter,Roboto,\"Segoe UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost:hover{background:rgba(255,255,255,.08) !important;color:#fff !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer>.ytmusic-shelf>#header-group>.button-group{align-items:center;gap:2px}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button{width:32px !important;height:32px !important;padding:6px !important;margin:0 !important;border:0 !important;box-sizing:border-box;border-radius:50%;transition:background .15s,opacity .15s}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button:hover,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button:hover{background:rgba(255,255,255,.08)}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button[disabled],ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button[disabled]{opacity:.3 !important}\n\nytmusic-browse-response ytmusic-carousel{margin:14px 0 0 !important;container:agl-row/inline-size;--agl-n:7;--agl-m:4}\nytmusic-browse-response ytmusic-carousel #items{scrollbar-width:none;padding:4px 0 2px;row-gap:16px !important;width:var(--ytmusic-content-width) !important;margin:0 auto !important}\nytmusic-browse-response ytmusic-carousel #items>*:is(:first-child,:nth-child(-n+4),:last-child){padding-left:0 !important;padding-right:0 !important}\nytmusic-browse-response ytmusic-carousel #items::-webkit-scrollbar{display:none}\nytmusic-browse-response ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer)){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}\nytmusic-browse-response ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer))>*{width:auto !important;max-width:none !important;min-width:0;margin-left:0 !important;margin-right:0 !important}\nytmusic-browse-response ytmusic-carousel #items:not(:has(>ytmusic-responsive-list-item-renderer)):is(:has(>[aspect-ratio*=\"16_9\"]),:has(>ytmusic-multi-row-list-item-renderer),:has(>ytmusic-horizontal-action-card-view-model)):not(:has(>[aspect-ratio*=\"SQUARE\"])){--agl-cols:var(--agl-wide) !important}\nytmusic-browse-response ytmusic-carousel #items:has(>[aspect-ratio*=\"SQUARE\"])>[aspect-ratio*=\"16_9\"] .image-wrapper{padding-top:100% !important}\nytmusic-browse-response ytmusic-carousel #items>ytmusic-two-row-item-renderer .image-wrapper img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important}\nytmusic-browse-response ytmusic-carousel #items{--agl-cols:8;--agl-rows:4;--agl-wide:5}\n@container agl-row (max-width:1500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:7;--agl-wide:5}}\n@container agl-row (max-width:1320px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:6;--agl-rows:3;--agl-wide:4}}\n@container agl-row (max-width:1080px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:5;--agl-wide:3}}\n@container agl-row (max-width:900px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:4;--agl-rows:2;--agl-wide:3}}\n@container agl-row (max-width:680px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:3;--agl-wide:2}}\n@container agl-row (max-width:500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:2;--agl-rows:1;--agl-wide:1}}\n\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{border-radius:14px !important;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper img{border-radius:0 !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:has(ytmusic-thumbnail-renderer[thumbnail-crop*=\"CIRCLE\"]) .image-wrapper{border-radius:50% !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(0,0,0,.7)}\nytmusic-browse-response ytmusic-two-row-item-renderer .details{margin-top:12px !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group{margin:0 !important;height:auto !important;max-height:none !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;display:block !important;font:650 14.5px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group :is(.title,.title a){font:inherit !important;display:inline !important;white-space:nowrap !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .subtitle{margin-top:3px !important;height:auto !important;max-height:none !important;white-space:normal !important;font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;color:rgba(255,255,255,.62) !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical;overflow:hidden}\n\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-responsive-list-item-renderer):not(:has(>ytmusic-two-row-item-renderer)){gap:10px !important;grid-template-rows:repeat(var(--ytmusic-carousel-num-items-per-column,4),64px) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - 10px*(var(--agl-rows) - 1))/var(--agl-rows)) !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer{width:auto !important;min-width:0;height:64px !important;padding:0 !important;border:0 !important;border-radius:14px !important;overflow:hidden;background:rgba(255,255,255,.05);box-sizing:border-box;transition:background .15s}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:hover{background:rgba(255,255,255,.09)}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items{width:64px !important;height:64px !important;margin:0 14px 0 0 !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer{border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer,ytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items yt-img-shadow{width:64px !important;height:64px !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .title-column .title{font:650 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns .flex-column{font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns>.flex-column~.flex-column{display:none !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:is([play-button-state=\"playing\"],[play-button-state=\"paused\"],[play-button-state=\"loading\"]) .title-column .title{color:var(--agl-acc,#fff) !important}\n@media (prefers-reduced-motion:reduce){ytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{transition:none}ytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:none}}\nytmusic-mealbar-promo-renderer,ytmusic-popup-container tp-yt-iron-dropdown:has(ytmusic-mealbar-promo-renderer),tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer){display:none !important}\n\nytmusic-guide-entry-renderer tp-yt-paper-item{border-radius:12px !important}\nytmusic-guide-entry-renderer .title{font:600 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-guide-entry-renderer .subtitle{font:450 12px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-app-layout[player-ui-state=\"MINIPLAYER\"] ytmusic-player#player:not(:has(.ad-showing)){opacity:0 !important;pointer-events:none !important}\n" });
   }
   function applyDesign(dz) {
     lastDesign = dz;
@@ -3532,7 +3587,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     if (page === "stats") return; // the stats page never hides its controls
     idleT = setTimeout(() => {
       if (!open || page === "stats" || !el.card.hidden) return;
-      if (root.querySelector(".agl-fixw.open,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
+      if (root.querySelector(".agl-fixw.open,.agl-q:hover,.agl-cv:hover,.agl-up:hover,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
       // how far down the cover and names move to be centred once the controls are gone
       const art = root.querySelector(".agl-art"), last = el.album.textContent ? el.album : el.artist;
       if (art && last) {
@@ -3608,30 +3663,151 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
   }
   document.addEventListener("fullscreenchange", () => { if (!open || still.matches) return; turning(); waitTurn(); }); // Esc leaves full screen without asking us
   window.addEventListener("resize", () => { if (root.classList.contains("turning")) waitTurn(); });
-  function setPage(p) {
+  /* ---------- the queue: what plays next, and the rest of the list ---------- */
+  // "マッチとピーナッツ - Match to Peanut": show the song's own name, not both
+  const ownHalf = (title, artist) => {
+    const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(title);
+    if (!m || nonLatin(m[1]) === nonLatin(m[2])) return title;
+    const own = nonLatin(m[1]) ? m[1] : m[2];
+    return norm(artist || "").includes(norm(own)) ? title : own;
+  };
+  const named = new Map(); // Spotify leaves out the names of songs far down a long list
+  function queueNow() { // { from, once, items: [{ key, title, artist, img, len, now, gone, play }] }
+    if (S.queue) {
+      const r = S.queue();
+      const mix = /^(.+?)\s+mix$/i.exec(r?.from || "");
+      return r && { from: mix ? ownHalf(mix[1], "") + " mix" : r.from, once: r.once, items: r.items.map((x) => ({ ...x, title: S.ytTitles ? ownHalf(x.title, x.artist) : x.title, play: () => S.playQueue(x.i) })) };
+    }
+    const t = info(), items = [];
+    if (t) items.push({ key: "now" + t.uri, title: t.title, artist: t.artist, img: t.img, len: fmt(t.dur), now: true, play: () => S.Player.togglePlay() });
+    (S.Queue?.nextTracks || []).forEach((n, i) => {
+      const c = n?.contextTrack, m = { ...named.get(c?.uri), ...c?.metadata };
+      if (!c?.uri || !/^spotify:(track|episode|local):/.test(c.uri) || m.hidden === "true") return;
+      items.push({ key: i + c.uri, uri: c.uri, title: m.title || "", artist: [m.artist_name, ...[1, 2, 3].map((k) => m["artist_name:" + k])].filter(Boolean).join(", ") || m.album_artist_name || "", img: imgUrl(m.image_url || m.image_small_url || ""), len: Number(m.duration) ? fmt(Number(m.duration)) : "", queued: n.provider === "queue", play: () => S.Platform.PlayerAPI.skipToNext({ uri: c.uri, uid: c.uid || null }) });
+    });
+    const d = S.Player.data;
+    return { from: d?.context?.metadata?.context_description || "", once: S.Player.getRepeat?.() === 2, items };
+  }
+  let naming = 0;
+  function nameSongs() { // ask Spotify for the missing names, once per song
+    const todo = [...new Set((S.Queue?.nextTracks || []).map((n) => n?.contextTrack).filter((c) => c?.uri?.startsWith("spotify:track:") && !c.metadata?.title && !named.has(c.uri)).map((c) => c.uri))].slice(0, 50);
+    if (S.queue || naming || !todo.length) return;
+    naming = 1;
+    (async () => {
+      for (const u of todo) named.set(u, {});
+      const r = await S.GraphQL.Request(gqlDef("decorateContextTracks"), { uris: todo });
+      for (const x of r?.data?.tracks || []) if (x?.uri && x.name) named.set(x.uri, { title: x.name, artist_name: (x.artists?.items || []).map((a) => a.profile?.name).filter(Boolean).join(", "), image_url: pickCover(x.albumOfTrack?.coverArt?.sources), duration: x.duration?.totalMilliseconds });
+    })().catch(() => {}).finally(() => { naming = 0; if (named.size > 400) named.clear(); drawQueue(); });
+  }
+  const pickCover = (src) => (src || []).slice().sort((a, b) => Math.abs((a.width || 300) - 200) - Math.abs((b.width || 300) - 200))[0]?.url || "";
+  let qKey = "", qAt = 0, qItems = [];
+  function drawQueue() {
+    if (!open || view !== "queue") return;
+    qAt = performance.now();
+    const r = queueNow(), list = (r?.items || []).filter((x) => x.title), key = (r?.from || "") + list.map((x) => x.key + x.title + !!x.now + x.img).join("\n");
+    nameSongs();
+    if (key === qKey) return;
+    const first = !qKey, top = el.ql.scrollTop;
+    qKey = key; qItems = list;
+    const at = list.findIndex((x) => x.now), left = list.length - at - 1;
+    const h = el.q.querySelector("h2");
+    h.textContent = r?.from || "Queue";
+    setLang(h, h.textContent);
+    el.q.querySelector("p").textContent = !list.length ? "" : left ? `${left} song${left === 1 ? "" : "s"} to come` : "This is the last song";
+    el.ql.replaceChildren(...list.map((x, i) => {
+      const b = document.createElement("button"), sl = songLang(x.title + x.artist);
+      b.className = "agl-b aq" + (x.now ? " now" : at > 0 && i < at ? " gone" : "");
+      b.dataset.i = i;
+      b.title = x.now ? "Playing now" : "Play " + x.title;
+      b.innerHTML = `<span class="pic"><img alt="" loading="lazy" decoding="async"><span>${x.now ? eq : ic.play}</span></span><span style="min-width:0"><b></b><small></small></span><time></time>`;
+      const im = b.querySelector("img");
+      im.onerror = () => im.remove();
+      if (x.img) im.src = x.img; else im.remove();
+      const n = b.querySelector("b"), a = b.querySelector("small");
+      n.textContent = x.title; setLang(n, x.title, sl);
+      a.textContent = x.artist; setLang(a, x.artist, sl);
+      b.querySelector("time").textContent = x.len || "";
+      return b;
+    }));
+    if (!list.length) el.ql.innerHTML = '<p class="aq-none">Nothing is queued. Play an album or a playlist and its songs appear here.</p>';
+    const now = el.ql.children[at];
+    if (first) el.ql.scrollTop = at > 0 && now ? now.offsetTop - el.ql.offsetTop - 6 : 0;
+    else el.ql.scrollTop = top;
+  }
+  el.ql.addEventListener("click", (e) => {
+    const b = e.target.closest(".aq"), x = qItems[b?.dataset.i];
+    if (!x || x.now) return;
+    Promise.resolve().then(x.play).catch(() => toast("Couldn't play that song"));
+    el.ql.querySelectorAll(".aq.now").forEach((n) => n.classList.remove("now"));
+    b.classList.add("now"); b.querySelector(".pic>span").innerHTML = eq;
+    setTimeout(() => { qKey ||= "?"; drawQueue(); }, 1200);
+  });
+  // the next song shows itself for the last seconds of this one
+  const UP_FOR = 20000;
+  let upNext = null, upKey = "";
+  function checkNext() {
+    if (view === "queue" && performance.now() - qAt > 1500) drawQueue();
+    const dur = S.Player.getDuration() || 0, left = dur - position();
+    let show = open && page !== "stats" && view === "lyrics" && el.card.hidden && dur > 60000 && left > 600 && left < UP_FOR;
+    if (show) {
+      const r = queueNow(), i = r && !r.once ? r.items.findIndex((x) => x.now) : -1, n = i >= 0 ? r.items.slice(i + 1).find((x) => x.title) : null;
+      if (n && n.key + n.title !== upKey) {
+        upKey = n.key + n.title;
+        const im = el.up.querySelector("img"), b = el.up.querySelector("b"), a = el.up.querySelector("i"), sl = songLang(n.title + n.artist);
+        if (n.img) im.src = n.img; else im.removeAttribute("src");
+        b.textContent = n.title; setLang(b, n.title, sl);
+        a.textContent = n.artist; setLang(a, n.artist, sl);
+      }
+      upNext = n;
+      show = !!n;
+    }
+    if (el.up.classList.contains("on") !== show) { el.up.classList.toggle("on", show); el.up.inert = !show; el.up.tabIndex = show ? 0 : -1; }
+  }
+  setInterval(() => { if (open && !document.hidden) checkNext(); }, 500);
+  el.up.addEventListener("click", () => { Promise.resolve().then(() => upNext?.play()).catch(() => S.Player.next()); el.up.classList.remove("on"); });
+  const credInPage = () => open && view === "credits";
+
+  // lyrics, queue and credits share one page: the cover stays, the right half changes
+  let view = "lyrics";
+  const where = () => (page === "lyrics" ? view : page);
+  function setView(v) {
+    view = v;
+    el.pLyrics.classList.toggle("v-queue", v === "queue");
+    el.pLyrics.classList.toggle("v-credits", v === "credits");
+    el.q.inert = v !== "queue";
+    el.cv.inert = v !== "credits";
+    if (v === "queue") { qKey = ""; drawQueue(); }
+    if (v === "credits") { if (credEl.parentNode !== el.cv) { el.cv.appendChild(credEl); credShown = true; credLoad(); } else if (credUri !== (info()?.uri || "")) credLoad(); }
+    else if (credEl.parentNode === el.cv) { credEl.remove(); credShown = false; }
+    checkNext();
+  }
+  function setPage(tab) {
+    const sub = tab === "queue" || tab === "credits", p = sub ? "lyrics" : tab;
     page = p;
+    setView(sub ? tab : "lyrics");
     el.pLyrics.classList.toggle("on", p === "lyrics");
     el.pStats.classList.toggle("on", p === "stats");
     el.pVideo.classList.toggle("on", p === "video");
     if (p === "video") Stage.reset(); else Stage.stop();
     closeCard();
-    for (const b of root.querySelectorAll(".agl-top [data-page]")) b.classList.toggle("on", b.dataset.page === p);
+    for (const b of root.querySelectorAll(".agl-top [data-page]")) b.classList.toggle("on", b.dataset.page === tab);
     placePill(open);
     if (p === "stats") renderStats();
     else { lastSec = -1; lastRatio = -1; active = -2; snap = true; }
     wake();
-    lyrButton.active = open && p === "lyrics";
+    lyrButton.active = open && tab === "lyrics";
   }
   function setOpen(v, p, toFull) {
     if (!v && open) return; // the app window is always Afterglow
     if (p) setPage(p);
-    if (v === open) { lyrButton.active = open && page === "lyrics"; return; }
+    if (v === open) { lyrButton.active = open && where() === "lyrics"; return; }
     if (!v) leavePage();
     open = v;
+    if (v) setView(view); // what it shows may have changed while it was closed
     root.classList.toggle("open", v);
     document.body.classList.toggle("agl-open", v);
     root.setAttribute("aria-hidden", String(!v));
-    lyrButton.active = v && page === "lyrics";
+    lyrButton.active = v && where() === "lyrics";
     cancelAnimationFrame(raf);
     if (v) {
       BG.start();
@@ -3657,7 +3833,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
     }
   }
-  const toggle = (p) => (open && page === p ? setOpen(false) : setOpen(true, p));
+  const toggle = (p) => (open && where() === p ? setOpen(false) : setOpen(true, p));
   var tuneLabel = () => { el.tv.textContent = offset === 0 ? "In sync" : `${(Math.abs(offset) / 1000).toFixed(2)}s ${offset > 0 ? "earlier" : "later"}`; };
   const nudge = (d, all) => {
     offset = Math.max(-3000, Math.min(3000, offset + d));
@@ -3722,6 +3898,8 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     if (e.altKey && (e.key === "l" || e.key === "L")) { e.preventDefault(); toggle("lyrics"); return; }
     if (e.altKey && (e.key === "s" || e.key === "S")) { e.preventDefault(); toggle("stats"); return; }
     if (e.altKey && e.code === "KeyV") { e.preventDefault(); toggle("video"); return; }
+    if (e.altKey && !e.ctrlKey && e.code === "KeyQ") { e.preventDefault(); toggle("queue"); return; }
+    if (e.altKey && !e.ctrlKey && e.code === "KeyC") { e.preventDefault(); toggle("credits"); return; }
     // in a browser Alt+D belongs to the address bar, unless Afterglow is open
     if (canDesk && e.altKey && e.code === "KeyD" && (open || deskWin || !S.hostName)) { e.preventDefault(); Desk.toggle(); return; }
     if (!open) return;
@@ -3734,7 +3912,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
   }, true);
 
   // Fetch lyrics and colours as soon as a song starts, so opening the view is instant.
-  S.Player.addEventListener("songchange", () => { lastSec = -1; startPlay(); reanchor(); load(); });
+  S.Player.addEventListener("songchange", () => { lastSec = -1; startPlay(); reanchor(); load(); if (open) { drawQueue(); if (view === "credits") credLoad(); checkNext(); } });
   S.Player.addEventListener("onplaypause", () => { if (open) { playIcon(); reanchor(); } });
   let lastProg = 0;
   S.Player.addEventListener("onprogress", () => {
@@ -3743,6 +3921,781 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     lastProg = p;
   });
 
+  /* ================= credits ================= */
+  // Who made the song. In Spotify this replaces the Now Playing view on the right; on the lyrics page it is the Credits tab.
+  const nonLatin = (s) => HAN.test(s) || KANA.test(s) || HANGUL.test(s);
+  const creditLang = (s) => (KANA.test(s) ? "ja" : HANGUL.test(s) ? "ko" : HAN.test(s) ? "zh" : "en");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const eq = '<span class="ag-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+
+  const panelCss = document.createElement("style");
+  panelCss.textContent = `
+.ag-eq{display:inline-flex;align-items:flex-end;gap:2px;width:14px;height:12px;flex:none}
+.ag-eq i{flex:1;height:100%;border-radius:1px;background:var(--spice-button);transform-origin:bottom;animation:ag-eq .9s ease-in-out infinite}
+.ag-eq i:nth-child(2){animation-delay:-.3s}.ag-eq i:nth-child(3){animation-delay:-.6s}
+body.ag-paused .ag-eq i{animation-play-state:paused}
+@keyframes ag-eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.ag-panel{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--spice-main);color:var(--spice-text);border-radius:8px;overflow:hidden;-webkit-font-smoothing:antialiased;contain:strict}
+.ag-panel *{box-sizing:border-box}
+.ag-panel [hidden]{display:none!important}
+.ag-panel button{font:inherit;color:inherit;appearance:none;border:0;background:none;cursor:pointer;padding:0}
+.ag-panel :focus-visible,#agl-feed :focus-visible{outline:2px solid var(--spice-button);outline-offset:2px}
+.ag-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(var(--spice-rgb-text),.2) transparent}
+.ag-ib{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--spice-subtext);transition:background .15s,color .15s}
+.ag-ib:hover{background:rgba(var(--spice-rgb-text),.08);color:var(--spice-text)}
+.ag-ib svg{width:16px;height:16px;fill:currentColor}
+@media (prefers-reduced-motion:reduce){.ag-eq i{animation:none;transform:scaleY(.6)}.ag-panel *,#agl-feed *{transition:none!important}}`;
+  document.head.appendChild(panelCss);
+  const syncPaused = () => document.body.classList.toggle("ag-paused", !S.Player.isPlaying());
+  S.Player.addEventListener("onplaypause", syncPaused);
+  syncPaused();
+
+  /* ---------- Home: Now Playing card ---------- */
+  const homeCss = document.createElement("style");
+  homeCss.textContent = `
+#agl-hero,#agl-feed{grid-column:1/-1;justify-self:stretch;align-self:start;width:100%;max-width:none;min-width:0}
+#agl-hero{margin:8px 0 36px;color:var(--spice-text);-webkit-font-smoothing:antialiased}
+#agl-hero *{box-sizing:border-box}
+#agl-hero button{font:inherit;color:inherit}
+#agl-hero .ah-greet{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--spice-subtext);margin:0 0 14px}
+#agl-hero .ah-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center;padding:clamp(18px,2.2vw,28px);border-radius:24px;background:radial-gradient(120% 150% at 0% 0%,rgba(var(--spice-rgb-button),.17),transparent 62%),var(--spice-highlight)}
+#agl-hero .ah-cover{appearance:none;border:0;padding:0;cursor:pointer;width:clamp(140px,16vw,230px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--spice-highlight-elevated);box-shadow:0 22px 48px -22px rgba(var(--spice-rgb-button),.6);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#agl-hero .ah-cover:hover{transform:scale(1.02)}
+#agl-hero .ah-cover img{width:100%;height:100%;object-fit:cover;display:block}
+#agl-hero .ah-cover img:not([src]),#agl-hero .ah-cover img[src=""]{visibility:hidden}
+#agl-hero .ah-kicker{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--spice-button)}
+#agl-hero .ah-title{margin:8px 0 0;padding:.05em 0 .16em;font-size:clamp(28px,3.4vw,52px);line-height:1.12;font-weight:800;letter-spacing:-.035em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#agl-hero .ah-artist{font-size:clamp(15px,1.3vw,19px);font-weight:550;color:var(--spice-subtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-hero .ah-lyric{min-height:1.35em;margin:16px 0 0;font-size:clamp(16px,1.4vw,20px);font-weight:650;line-height:1.35;text-wrap:balance;transition:opacity .35s ease,transform .35s ease}
+#agl-hero .ah-lyric.swap{opacity:0;transform:translateY(6px)}
+#agl-hero .ah-ctrl{display:flex;align-items:center;gap:8px;margin-top:18px}
+#agl-hero .ah-ctrl button{appearance:none;border:0;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:transparent;transition:background .15s,transform .15s}
+#agl-hero .ah-ctrl button:hover{background:rgba(var(--spice-rgb-text),.08)}
+#agl-hero .ah-ctrl svg{width:18px;height:13px;fill:currentColor}
+#agl-hero .ah-ctrl .ah-pp{width:48px;height:48px;background:var(--spice-button);color:var(--spice-alt-text)}
+#agl-hero .ah-ctrl .ah-pp:hover{background:var(--spice-button-active);transform:scale(1.04)}
+#agl-hero .ah-ctrl .ah-pp svg{width:17px;height:17px}
+#agl-hero .ah-ctrl .ah-pill{width:auto;height:34px;padding:0 16px;margin-left:6px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(var(--spice-rgb-text),.07)}
+#agl-hero .ah-prog{height:3px;max-width:420px;margin-top:20px;border-radius:2px;overflow:hidden;background:rgba(var(--spice-rgb-text),.1)}
+#agl-hero .ah-prog i{display:block;height:100%;background:var(--spice-button);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
+#agl-hero .ah-idle .ah-ctrl,#agl-hero .ah-idle .ah-prog,#agl-hero .ah-idle .ah-kicker{display:none}
+#agl-hero :focus-visible{outline:2px solid var(--spice-button);outline-offset:2px}
+#agl-hero{container-type:inline-size}
+@container (max-width:470px){#agl-hero .ah-hero{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#agl-hero *{transition:none !important}}
+
+/* Spotify's recommendations, redrawn */
+body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not(#agl-hero):not(#agl-feed){display:none!important}
+#agl-feed{color:var(--spice-text);-webkit-font-smoothing:antialiased;padding-bottom:40px}
+#agl-feed *{box-sizing:border-box}
+#agl-feed button{font:inherit;color:inherit;appearance:none;border:0;background:none;cursor:pointer;padding:0}
+#agl-feed{container-type:inline-size}
+#agl-feed .af-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 44px}
+#agl-feed .af-q{position:relative;display:flex;align-items:center;gap:14px;height:64px;padding-right:14px;border-radius:14px;overflow:hidden;text-align:left;background:rgba(var(--spice-rgb-text),.045);transition:background .15s}
+#agl-feed .af-q:hover{background:rgba(var(--spice-rgb-text),.085)}
+#agl-feed .af-q img,#agl-feed .af-q .af-ph{width:64px;height:64px;object-fit:cover;flex:none;background:var(--spice-highlight-elevated)}
+#agl-feed .af-q b{flex:1;min-width:0;font-size:14px;font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#agl-feed .af-q .af-go{position:absolute;right:10px;top:15px;width:34px;height:34px;opacity:0;transform:scale(.9)}
+#agl-feed .af-q:hover .af-go,#agl-feed .af-q:focus-within .af-go{opacity:1;transform:none}
+#agl-feed .af-q.on b{color:var(--spice-button)}
+#agl-feed .af-sec{margin:0 0 40px}
+#agl-feed .af-head{display:flex;align-items:center;gap:6px;margin:0 0 16px}
+#agl-feed .af-head h2{flex:1;min-width:0;margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-feed .af-all{font-size:13px;font-weight:650;color:var(--spice-subtext);padding:6px 10px;border-radius:999px}
+#agl-feed .af-all:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.07)}
+#agl-feed .af-arrow{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--spice-subtext);transition:background .15s,color .15s,opacity .15s}
+#agl-feed .af-arrow:hover{background:rgba(var(--spice-rgb-text),.08);color:var(--spice-text)}
+#agl-feed .af-arrow:disabled{opacity:.3;pointer-events:none}
+#agl-feed .af-arrow svg{width:14px;height:14px;fill:currentColor}
+#agl-feed .af-row{display:grid;grid-auto-flow:column;grid-auto-columns:var(--w,172px);gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:4px 2px 6px;margin:-4px -2px 0}
+#agl-feed .af-row::-webkit-scrollbar{display:none}
+#agl-feed .af-sec.big .af-row{--w:224px}
+#agl-feed .af-card{scroll-snap-align:start;text-align:left;min-width:0}
+#agl-feed .af-art{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--spice-highlight-elevated);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+#agl-feed .af-art img{width:100%;height:100%;object-fit:cover;display:block}
+#agl-feed .af-card.round .af-art{border-radius:50%}
+#agl-feed .af-card:hover .af-art{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(var(--spice-rgb-button),.55)}
+#agl-feed .af-go{position:absolute;right:10px;bottom:10px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:var(--spice-button);color:var(--spice-alt-text);box-shadow:0 8px 18px -8px rgba(0,0,0,.45);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+#agl-feed .af-go svg{width:15px;height:15px;fill:currentColor}
+#agl-feed .af-card:hover .af-go,#agl-feed .af-card:focus-within .af-go{opacity:1;transform:none}
+#agl-feed .af-card.round .af-go{right:6px;bottom:6px}
+#agl-feed .af-t{margin-top:12px;font-size:14.5px;font-weight:650;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-feed .af-card.on .af-t{color:var(--spice-button)}
+#agl-feed .af-s{margin-top:4px;font-size:12.5px;line-height:1.4;color:var(--spice-subtext);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#agl-feed .af-card.round .af-t,#agl-feed .af-card.round .af-s{text-align:center}
+@container (max-width:860px){#agl-feed .af-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+  document.head.appendChild(homeCss);
+  const heroEl = document.createElement("section");
+  heroEl.id = "agl-hero";
+  heroEl.innerHTML = `<div class="ah-greet"></div>
+<div class="ah-hero">
+  <button class="ah-cover" data-h="lyrics" title="Lyrics"><img alt="" decoding="async"></button>
+  <div class="ah-now">
+    <div class="ah-kicker">Now playing</div>
+    <h1 class="ah-title"></h1>
+    <div class="ah-artist"></div>
+    <p class="ah-lyric"></p>
+    <div class="ah-ctrl"><button data-h="prev" title="Previous">${ic.prev}</button><button class="ah-pp" data-h="play" title="Play/Pause">${ic.play}</button><button data-h="next" title="Next">${ic.next}</button><button class="ah-pill" data-h="lyrics">Lyrics</button></div>
+    <div class="ah-prog"><i></i></div>
+  </div>
+</div>`;
+  const hq = (s) => heroEl.querySelector(s);
+  const H = { hero: hq(".ah-hero"), img: hq(".ah-cover img"), title: hq(".ah-title"), artist: hq(".ah-artist"), lyric: hq(".ah-lyric"), pp: hq(".ah-pp"), prog: hq(".ah-prog i"), greet: hq(".ah-greet") };
+  let homeOn = ls.get("agl:home") !== "0", heroShown = false, homeTick = 0, homeLine = null;
+  const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
+  function heroUpdate() {
+    const t = info();
+    H.hero.classList.toggle("ah-idle", !t);
+    if (H.img.getAttribute("src") !== (t?.img || "")) H.img.src = t?.img || "";
+    setWords(H.title, t ? shortTitle(t) : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
+    H.artist.textContent = t ? t.artist : "Pick something below.";
+    H.pp.innerHTML = S.Player.isPlaying() ? ic.pause : ic.play;
+    homeLine = null;
+    H.lyric.textContent = "";
+  }
+  function heroTick() {
+    if (document.hidden) return;
+    const t = info(), dur = S.Player.getDuration() || 0, pos = position();
+    H.prog.style.transform = `scaleX(${dur ? Math.min(1, pos / dur) : 0})`;
+    // the line being sung now, when the lyrics for this song are timed
+    let line = "";
+    const c = built?.c;
+    if (t && c?.synced && built.uri === t.uri) {
+      const now = pos + offset + songOff + LEAD;
+      for (const it of items) { if (it.gap || it.blank) continue; if (it.t <= now) line = it.text || ""; else break; } // as shown in the lyrics: without brackets
+      if (isGapText(line)) line = "";
+    }
+    if (line !== homeLine) {
+      homeLine = line;
+      H.lyric.classList.add("swap");
+      setTimeout(() => { if (homeLine === line) { setWords(H.lyric, line, songLang(line)); H.lyric.classList.remove("swap"); } }, 180);
+    }
+  }
+  heroEl.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-h]")?.dataset.h;
+    if (h === "lyrics") setOpen(true, "lyrics");
+    else if (h === "play") S.Player.togglePlay();
+    else if (h === "next") S.Player.next();
+    else if (h === "prev") S.Player.back();
+  });
+
+  /* ---------- Home: Spotify's recommendations, redrawn ---------- */
+  const feedEl = document.createElement("div");
+  feedEl.id = "agl-feed";
+  let feed = null, feedAt = 0, feedBusy = false, feedFail = 0;
+  function feedItem(it) {
+    const w = it?.content?.data || it?.data;
+    const uri = it?.uri || w?.uri;
+    if (!w || !uri) return null;
+    const type = uri.split(":")[1];
+    const name = w.name || w.profile?.name || "";
+    if (!name) return null;
+    const img = pickSrc(w.images?.items?.[0]?.sources || w.coverArt?.sources || w.visuals?.avatarImage?.sources || w.albumOfTrack?.coverArt?.sources || w.album?.coverArt?.sources);
+    const names = (x) => (x?.items || []).map((a) => a.profile?.name).filter(Boolean).join(", ");
+    const sub = type === "playlist" ? stripHtml(w.description) || w.ownerV2?.data?.name || ""
+      : type === "album" ? names(w.artists) : type === "track" ? names(w.artists) || names(w.firstArtist)
+      : type === "artist" ? "Artist" : type === "show" ? w.publisher?.name || "Podcast" : "";
+    return { uri, type, name, img, sub };
+  }
+  // a short note of what Spotify sent back, kept so a failed Home can be diagnosed
+  const feedNote = (o) => { try { ls.set("agl:diag", JSON.stringify({ at: new Date().toISOString(), ...o }).slice(0, 1500)); } catch {} };
+  const feedVars = () => [
+    // exactly what Spotify's own Home asks for (1.3.14)
+    { includeHomeChapterVideoCards: false, homeEndUserIntegration: "INTEGRATION_DESKTOP", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, sp_t: "", facet: "", sectionItemsLimit: 14, includeEpisodeContentRatingsV2: false },
+    { homeEndUserIntegration: "INTEGRATION_DESKTOP", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, sp_t: "", facet: "", sectionItemsLimit: 10 },
+  ];
+  function feedParse(r) {
+    const home = r?.data?.home;
+    const secs = home?.sectionContainer?.sections?.items || [];
+    return secs.map((s) => ({
+      title: s?.data?.title?.transformedLabel || s?.data?.title?.text || s?.data?.title?.translatedBaseText || "",
+      kind: s?.data?.__typename || "",
+      uri: s?.uri || "",
+      items: (s?.sectionItems?.items || []).map(feedItem).filter(Boolean),
+    })).filter((s) => s.items.length);
+  }
+  async function feedLoad(force) {
+    if (feedBusy || (!force && feed && Date.now() - feedAt < 300000)) return;
+    const def = S.GraphQL?.Definitions?.home;
+    if (!def || !S.GraphQL?.Request) { feedFail++; feedNote({ step: "no-definition", hasDefs: !!S.GraphQL?.Definitions, hasReq: !!S.GraphQL?.Request }); return; }
+    feedBusy = true;
+    let note = null;
+    for (const vars of feedVars()) {
+      try {
+        const r = await S.GraphQL.Request(def, vars);
+        const out = feedParse(r);
+        if (out.length) { feed = out; feedAt = Date.now(); feedFail = 0; note = null; break; }
+        const sec0 = r?.data?.home?.sectionContainer?.sections?.items?.[0];
+        const it0 = sec0?.sectionItems?.items?.[0];
+        note = { step: "empty", keys: Object.keys(r || {}), err: String(r?.errors?.[0]?.message || "").slice(0, 200), homeKeys: Object.keys(r?.data?.home || {}), nSec: r?.data?.home?.sectionContainer?.sections?.items?.length, sec0: sec0 && { keys: Object.keys(sec0), data: Object.keys(sec0.data || {}), type: sec0.data?.__typename, items: sec0.sectionItems?.items?.length }, it0: it0 && { keys: Object.keys(it0), content: Object.keys(it0.content || {}), data: Object.keys(it0.content?.data || {}).slice(0, 12) } };
+      } catch (e) { note = { step: "threw", msg: String(e?.message || e).slice(0, 300) }; }
+    }
+    if (note) { feedFail++; feedNote(note); fault("home", note.step || "no sections"); }
+    else feedNote({ step: "ok", sections: feed.length });
+    feedBusy = false;
+    feedRender();
+  }
+  const playBtn = (uri) => `<span class="af-go" role="button" tabindex="-1" data-play="${esc(uri)}" title="Play">${ic.play}</span>`;
+  function feedRender() {
+    const on = !!(homeOn && feed && heroShown);
+    document.body.classList.toggle("agl-feed", on);
+    if (!on) { feedEl.textContent = ""; return; }
+    const cur = ctxUri();
+    let html = "", big = false;
+    for (const s of feed) {
+      if (/Short/i.test(s.kind) || (!s.title && s.items.length <= 8 && !html)) {
+        html += `<div class="af-quick">${s.items.slice(0, 8).map((it) => `<button class="af-q${it.uri === cur ? " on" : ""}" data-go="${esc(it.uri)}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async">` : '<span class="af-ph"></span>'}<b>${esc(it.name)}</b>${it.uri === cur ? eq : playBtn(it.uri)}</button>`).join("")}</div>`;
+        continue;
+      }
+      if (!s.title) continue;
+      const cls = !big ? " big" : "";
+      big = true;
+      const id = s.uri.split(":").pop();
+      html += `<section class="af-sec${cls}"><div class="af-head"><h2>${esc(s.title)}</h2>${id && s.uri.includes(":section:") ? `<button class="af-all" data-path="/section/${esc(id)}">Show all</button>` : ""}<button class="af-arrow" data-dir="-1" title="Back" disabled>${pic.back}</button><button class="af-arrow" data-dir="1" title="More">${pic.fwd}</button></div><div class="af-row">${s.items.map((it) => `<button class="af-card${it.type === "artist" ? " round" : ""}${it.uri === cur ? " on" : ""}" data-go="${esc(it.uri)}" title="${esc(it.name)}"><div class="af-art">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async">` : ""}${playBtn(it.uri)}</div><div class="af-t">${esc(it.name)}</div>${it.sub ? `<div class="af-s">${esc(it.sub)}</div>` : ""}</button>`).join("")}</div></section>`;
+    }
+    feedEl.innerHTML = html;
+    feedEl.querySelectorAll(".af-row").forEach(arrowState);
+  }
+  function arrowState(row) {
+    const b = row.previousElementSibling?.querySelectorAll(".af-arrow");
+    if (!b?.length) return;
+    b[0].disabled = row.scrollLeft < 4;
+    b[1].disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
+  }
+  feedEl.addEventListener("scroll", (e) => { if (e.target.classList?.contains("af-row")) arrowState(e.target); }, true);
+  feedEl.addEventListener("click", (e) => {
+    const p = e.target.closest("[data-play]");
+    if (p) { e.stopPropagation(); S.Player.playUri?.(p.dataset.play); return; }
+    const a = e.target.closest(".af-arrow");
+    if (a) { const row = a.closest(".af-sec").querySelector(".af-row"); row.scrollBy({ left: Number(a.dataset.dir) * row.clientWidth * 0.9 }); return; }
+    const sa = e.target.closest("[data-path]");
+    if (sa) { try { S.Platform.History.push(sa.dataset.path); } catch {} return; }
+    const g = e.target.closest("[data-go]");
+    if (g) go(g.dataset.go);
+  });
+  feedEl.addEventListener("dblclick", (e) => { const g = e.target.closest("[data-go]"); if (g) S.Player.playUri?.(g.dataset.go); });
+
+  function placeHome() {
+    const host = homeOn ? document.querySelector('[data-testid="home-page"] .main-gridContainer-homepageContent') : null;
+    if (host) {
+      if (host.firstElementChild !== heroEl) host.insertBefore(heroEl, host.firstChild);
+      if (heroEl.nextElementSibling !== feedEl) heroEl.after(feedEl);
+      if (!heroShown) {
+        heroShown = true;
+        H.greet.textContent = greeting();
+        heroUpdate();
+        heroTick();
+        homeTick = setInterval(heroTick, 250);
+        feedRender();
+        if (feedFail < 3) feedLoad();
+      } else if (!feed && !feedBusy && feedFail < 3 && Date.now() - (heroEl._retry || 0) > 8000) {
+        heroEl._retry = Date.now();
+        feedLoad();
+      }
+    } else if (heroShown || heroEl.isConnected) {
+      heroShown = false;
+      clearInterval(homeTick);
+      heroEl.remove();
+      feedEl.remove();
+      document.body.classList.remove("agl-feed");
+    }
+  }
+
+  const credCss = document.createElement("style");
+  credCss.textContent = `
+#agl-cred .ac-in{padding:22px 22px 28px}
+#agl-cred .ac-top{display:flex;gap:14px;align-items:center}
+#agl-cred .ac-cover{width:60px;height:60px;border-radius:12px;object-fit:cover;flex:none;background:var(--spice-highlight-elevated);box-shadow:0 14px 26px -16px rgba(var(--spice-rgb-button),.7)}
+#agl-cred .ac-cover:not([src]),#agl-cred .ac-cover[src=""]{visibility:hidden}
+#agl-cred .ac-tt{min-width:0}
+#agl-cred .ac-title{font-size:17px;font-weight:750;line-height:1.25;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+#agl-cred .ac-artist{margin-top:3px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-cred .ac-album{margin-top:2px;font-size:12px;color:var(--spice-subtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-cred .ac-kick{display:flex;align-items:center;gap:10px;margin:26px 0 6px;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--spice-button)}
+#agl-cred .ac-kick::after{content:"";flex:1;height:1px;background:rgba(var(--spice-rgb-text),.1)}
+#agl-cred .ac-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid rgba(var(--spice-rgb-text),.07)}
+#agl-cred .ac-row:last-child{border-bottom:0}
+#agl-cred .ac-role b{display:block;word-break:keep-all;font-size:14px;font-weight:750;line-height:1.3}
+#agl-cred .ac-role span{display:block;margin-top:2px;font-size:10.5px;line-height:1.3;letter-spacing:.02em;color:var(--spice-subtext)}
+#agl-cred .ac-names{display:flex;flex-direction:column;gap:9px;min-width:0}
+#agl-cred .ac-n{display:block;text-align:left;min-width:0}
+#agl-cred .ac-n .nat{display:block;font-size:15px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+#agl-cred .ac-n .lat{display:block;margin-top:1px;font-size:12px;line-height:1.3;color:var(--spice-subtext);overflow-wrap:anywhere}
+#agl-cred a.ac-n,#agl-cred button.ac-n{cursor:pointer;text-decoration:none;color:inherit}
+#agl-cred button.ac-n:hover .nat{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#agl-cred .ac-more{align-self:flex-start;font-size:12px;font-weight:650;color:var(--spice-subtext);padding:4px 0}
+#agl-cred .ac-more:hover{color:var(--spice-text)}
+#agl-cred .ac-foot{margin-top:22px;font-size:11.5px;line-height:1.55;color:var(--spice-subtext)}
+#agl-cred .ac-foot p{margin:0 0 4px}
+#agl-cred .ac-world{margin-top:20px}
+#agl-cred .ac-world:empty{display:none}
+#agl-cred .aw-n{font-size:26px;font-weight:750;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--spice-text)}
+#agl-cred .aw-s{margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--spice-subtext)}
+#agl-cred .aw-bar{height:4px;border-radius:4px;margin:14px 0 6px;background:rgba(var(--spice-rgb-text),.1);overflow:hidden}
+#agl-cred .aw-bar i{display:block;height:100%;border-radius:4px;background:var(--spice-text)}
+#agl-cred .aw-l{margin-top:14px;display:grid;gap:7px}
+#agl-cred .aw-p{display:flex;justify-content:space-between;gap:14px;font-size:12.5px;line-height:1.45;color:var(--spice-subtext)}
+#agl-cred .aw-p b{font-weight:600;color:var(--spice-text)}
+#agl-cred .aw-p span{text-align:right;font-variant-numeric:tabular-nums}
+#agl-cred .aw-a{margin-top:14px;font-size:13.5px;font-weight:600;line-height:1.4;color:var(--spice-text)}
+#agl-cred .ac-empty{padding:18px 0;font-size:13.5px;line-height:1.5;color:var(--spice-subtext)}
+#agl-cred .ac-sk{height:12px;border-radius:6px;margin:16px 0;background:rgba(var(--spice-rgb-text),.07);animation:ac-sk 1.2s ease-in-out infinite alternate}
+@keyframes ac-sk{to{opacity:.45}}`;
+  document.head.appendChild(credCss);
+  const credEl = document.createElement("aside");
+  credEl.id = "agl-cred";
+  credEl.className = "ag-panel";
+  credEl.innerHTML = `<div class="ag-scroll"><div class="ac-in">
+  <div class="ac-top"><img class="ac-cover" alt=""><div class="ac-tt"><div class="ac-title"></div><div class="ac-artist"></div><div class="ac-album"></div></div></div>
+  <div class="ac-world"></div>
+  <div class="ac-kick">Credits</div>
+  <div class="ac-body"></div>
+  <div class="ac-foot"></div>
+</div></div>`;
+  const C = { cover: credEl.querySelector(".ac-cover"), title: credEl.querySelector(".ac-title"), artist: credEl.querySelector(".ac-artist"), album: credEl.querySelector(".ac-album"), body: credEl.querySelector(".ac-body"), foot: credEl.querySelector(".ac-foot"), world: credEl.querySelector(".ac-world") };
+  let credOn = ls.get("agl:cred") !== "0", credShown = false, credTok = 0, credUri = "", credData = null, credOpenOther = false;
+  const ROLES = ["perf", "lyr", "comp", "write", "arr", "prod", "other"];
+  const ROLE_EN = { perf: "Performed by", lyr: "Lyrics by", comp: "Composed by", write: "Written by", arr: "Arranged by", prod: "Produced by", other: "Also on this track" };
+  const ROLE_NAT = {
+    zh: { perf: "主唱", lyr: "作詞", comp: "作曲", write: "詞曲", arr: "編曲", prod: "監製", other: "其他" },
+    ja: { perf: "歌", lyr: "作詞", comp: "作曲", write: "作詞作曲", arr: "編曲", prod: "プロデュース", other: "その他" },
+    ko: { perf: "노래", lyr: "작사", comp: "작곡", write: "작사·작곡", arr: "편곡", prod: "프로듀서", other: "그 외" },
+    en: { perf: "Artist", lyr: "Lyrics", comp: "Music", write: "Writers", arr: "Arranger", prod: "Producer", other: "More" },
+  };
+  function roleKey(r) {
+    r = String(r || "").toLowerCase().trim();
+    if (!r) return "";
+    if (/backing|background|和声|和聲|和音|chorus|choir|コーラス|코러스/.test(r)) return "other";
+    if (/vocal (produc|arrang|engineer|edit)|配唱|assistant|助理|协力|協力|co-?ordinat|[统統][筹籌]|[执執]行/.test(r)) return "other";
+    if (/main artist|featur|^artists?$|vocal|perform|singer|主唱|演唱|歌手|^歌$|노래/.test(r)) return "perf";
+    if (/lyric|^words$|[作填][詞词]|^詞$|^词$|작사/.test(r)) return "lyr";
+    if (/compos|^music( by)?$|作曲|^曲$|작곡/.test(r)) return "comp";
+    if (/writer|songwriter|written/.test(r)) return "write";
+    if (/arrang|^[编編]$|編曲|编曲|편곡/.test(r)) return /string|brass|horn|提琴|弦|管/.test(r) ? "other" : "arr";
+    if (/produc(er|ed)|^[监監制製]$|監製|监制|製作人|制作人|プロデュ|프로듀/.test(r)) return "prod";
+    return "other";
+  }
+  // one label can name several jobs: "词/曲", "作曲 & 編曲", "Lyrics and Music by"
+  function roleKeys(label) {
+    const l = label.trim();
+    if (/^(作?[词詞]\s*作?曲|作?曲\s*作?[词詞]|作詞・作曲)/.test(l)) return ["lyr", "comp"];
+    return [...new Set(l.split(/\s*(?:[\/&＆、,，+・]|\band\b)\s*/i).filter(Boolean).map(roleKey))].filter((k) => k && k !== "perf");
+  }
+  /* ---------- how popular the song is, worldwide (Spotify's own numbers) ---------- */
+  // Spotify only registers a query once the page that uses it has been opened, so make the missing ones ourselves
+  const GQL = {
+    getTrack: "e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b",
+    queryArtistOverview: "eafb1620d783ece118e72fbfede2b0064483e029d3c1aafafa1c2de0e25a89e7",
+    decorateContextTracks: "383de00240775c39a6afe0b1055dc562b2a3930894201f9762f3fc32a74971c7",
+    queryTrackCreditsGroupedModal: "c5ac6204bd7548b8c191923166af82bd119ae3ac6d775354d56ed0dbe54bba3d",
+  };
+  function gqlDef(name) {
+    const D = S.GraphQL?.Definitions || {};
+    if (D[name]) return D[name];
+    const any = D.getTrack || D.home || Object.values(D)[0];
+    try { return any && GQL[name] ? new any.constructor(name, "query", GQL[name], null) : null; } catch { return null; }
+  }
+  const worldMemo = new Map();
+  async function worldStats(t) {
+    if (worldMemo.has(t.uri)) return worldMemo.get(t.uri);
+    if (S.world) { const w = await S.world(t); if (w) worldMemo.set(t.uri, w); return w; }
+    const w = { plays: null, pop: null, artists: [] }, note = {};
+    const ask = async (name, vars) => {
+      const def = gqlDef(name);
+      if (!def) { note[name] = "no-definition"; return null; }
+      try { const r = await S.GraphQL.Request(def, vars); if (r?.errors?.length) note[name] = String(r.errors[0]?.message).slice(0, 120); return r?.data || null; } catch (e) { note[name] = String(e?.message || e).slice(0, 120); return null; }
+    };
+    const arts = (S.Player.data?.item?.artists || []).filter((a) => /^spotify:artist:/.test(a.uri || "")).slice(0, 2);
+    await Promise.all([
+      ask("getTrack", { uri: t.uri, includeVideoAssociationItems: false, includeMusicVideoPreviews: false }).then((d) => { const n = Number(d?.trackUnion?.playcount); if (n >= 0 && d?.trackUnion?.playcount != null) w.plays = n; }),
+      trackMeta(t.uri.split(":")[2]).then((m) => { if (m?.popularity != null) w.pop = m.popularity; note.isrc = !!m?.isrc; }).catch((e) => { note.meta = String(e?.message || e).slice(0, 80); }),
+      ...arts.map(async (a, i) => {
+        const x = (await ask("queryArtistOverview", { uri: a.uri, locale: "", preReleaseV2: false, includeMusicVideoPreviews: false }))?.artistUnion;
+        if (x?.stats) w.artists[i] = { name: a.name || x.profile?.name || "", month: Number(x.stats.monthlyListeners) || 0, rank: Number(x.stats.worldRank) || 0, cities: (x.stats.topCities?.items || []).map((c) => c.city).filter(Boolean).slice(0, 3) };
+      }),
+    ]);
+    w.artists = w.artists.filter(Boolean);
+    ls.set("agl:worlddiag", JSON.stringify({ at: new Date().toISOString(), title: t.title, plays: w.plays, pop: w.pop, artists: w.artists, note })); // the last song only, for troubleshooting
+    if (w.plays != null || w.pop != null) { worldMemo.set(t.uri, w); if (worldMemo.size > 60) worldMemo.delete(worldMemo.keys().next().value); }
+    return w;
+  }
+  /* The other platforms that publish a number for each song. YouTube turns away requests from Spotify's page, and Apple
+     Music, Amazon and Tidal don't publish any. The numbers count different things, so they are shown as they are. */
+  const restMemo = new Map();
+  async function elsewhere(t) {
+    if (restMemo.has(t.uri)) return restMemo.get(t.uri);
+    const n = (v) => { const m = /^([\d.]+)\s*([wW万亿]?)/.exec(String(v ?? "")); return m ? Number(m[1]) * (m[2] === "亿" ? 1e8 : m[2] ? 1e4 : 1) : 0; };
+    const deezer = async () => {
+      const isrc = (await trackMeta(t.uri.split(":")[2]).catch(() => null))?.isrc;
+      let x = isrc ? await cget("https://api.deezer.com/track/isrc:" + isrc) : null;
+      if (!x?.rank) x = bestHit((await cget("https://api.deezer.com/search?limit=10&q=" + encodeURIComponent(`${coreTitle(t.title)} ${t.artist.split(",")[0]}`)))?.data, t, (d) => ({ title: d.title, artist: d.artist?.name, ms: d.duration * 1000 }));
+      return x?.rank ? { name: "Deezer", text: `${Math.min(100, Math.round(x.rank / 1e4))} out of 100 popularity` } : null;
+    };
+    const qq = async () => {
+      const { hit } = await qqFind(t);
+      if (!hit?.id) return null;
+      const d = await qqAsk("music.musicasset.SongFavRead", "GetSongFansNumberById", { v_songId: [hit.id] }), show = d?.m_show?.[hit.id], k = n(show) || d?.m_numbers?.[hit.id];
+      return k ? { name: "QQ Music", text: `${short(k)}${/\+/.test(show || "") ? "+" : ""} favourites` } : null;
+    };
+    const netease = async () => {
+      const { t: u, singer } = await withNative(t);
+      const r = await cget("https://music.163.com/api/search/get?type=1&limit=20&s=" + encodeURIComponent(`${simplified(coreTitle(t.title))} ${simplified(singer)}`));
+      const hit = bestHit((r?.result?.songs || []).filter((x) => sameVersion(x.name, t.title) && sameArtist((x.artists || []).map((a) => a.name).join(" "), u)), u, (x) => ({ title: x.name, artist: (x.artists || []).map((a) => a.name).join(" "), ms: x.duration }));
+      const k = hit && (await cget(`https://music.163.com/api/v1/resource/comments/R_SO_4_${hit.id}?limit=1`))?.total;
+      return k ? { name: "NetEase", text: `${k.toLocaleString("en")} comment${k === 1 ? "" : "s"}` } : null;
+    };
+    const list = (await Promise.all([qq, netease, deezer].map((f) => timeout(f(), 15000).catch(() => null)))).filter(Boolean);
+    if (list.length) { restMemo.set(t.uri, list); if (restMemo.size > 60) restMemo.delete(restMemo.keys().next().value); }
+    return list;
+  }
+  const restHtml = (list) => (list || []).map((x) => `<div class="aw-p"><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div>`).join("");
+  const short = (n) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  function worldHtml(w, rest) {
+    if (!w && !rest?.length) return "";
+    w ||= { plays: null, pop: null, artists: [] };
+    let h = "";
+    // Spotify shows no number under 1,000 plays
+    if (w.plays != null) h += `<div class="aw-n">${w.plays < 1000 ? "Under 1,000" : w.plays.toLocaleString("en")}</div><div class="aw-s">${w.where || "plays worldwide on Spotify"}</div>`;
+    if (w.pop != null) h += `<div class="aw-bar" role="img" aria-label="Popularity ${w.pop} out of 100"><i style="width:${Math.max(1, Math.min(100, w.pop))}%"></i></div><div class="aw-s" title="Spotify's own score. It mostly counts recent plays, so an old hit can score low.">Popularity right now: ${w.pop} out of 100</div>`;
+    if (rest?.length) h += `<div class="aw-l">${restHtml(rest)}</div>`;
+    for (const a of w.artists) if (a.month) h += `<div class="aw-a">${esc(a.name)}</div><div class="aw-s">${short(a.month)} monthly listeners${a.rank ? `, no. ${a.rank.toLocaleString("en")} in the world` : ""}${a.cities.length ? `<br>Most in ${esc(a.cities.join(", "))}` : ""}</div>`;
+    return h && `<div class="ac-kick" style="margin-top:0">Around the world</div>` + h;
+  }
+  async function spotifyCredits(uri, t, lang) {
+    if (S.credits) return (await S.credits(t, lang).catch(() => null)) || { list: [], sources: [] };
+    const list = [];
+    let sources = [];
+    try {
+      const def = gqlDef("queryTrackCreditsGroupedModal") || S.GraphQL?.Definitions?.queryTrackCreditsModal;
+      if (def) {
+        const r = await S.GraphQL.Request(def, { trackUri: uri, contributorsLimit: 100, contributorsOffset: 0, enableAiDisclosure: false, enhancedCreditsEnabled: true });
+        const ct = r?.data?.trackUnion?.creditsTrait;
+        for (const it of ct?.contributors?.items || []) if (it?.name) list.push({ name: it.name, role: it.role || "", group: it.roleGroup?.name || "", uri: it.uri || it.reference?.uri || "" });
+        sources = (ct?.sources?.items || []).map((s) => s?.name).filter(Boolean);
+      }
+    } catch {}
+    if (!list.length) {
+      try {
+        const j = await cget(`https://spclient.wg.spotify.com/track-credits-view/v0/experimental/${uri.split(":")[2]}/credits`);
+        for (const g of j?.roleCredits || []) for (const a of g.artists || []) {
+          const subs = a.subroles?.length ? a.subroles : [g.roleTitle];
+          for (const s of subs) list.push({ name: a.name, role: s, group: g.roleTitle, uri: a.uri || "" });
+        }
+        if (!sources.length) sources = j?.sourceNames || [];
+      } catch {}
+    }
+    return { list, sources };
+  }
+  // credit lines that came with the lyrics (作詞：林夕 …), already in the original script
+  const COMPANY = /歌名|[专專]辑|專輯|\b(artist|title|album|op|sp|isrc|label|publish\w*|studio)\b|室|公司|[发發]行|出品|版[权權]|宣[传傳]|推[广廣]|封面/i; // rights and rooms, not people
+  function parseCredits(lines) {
+    const out = [], seen = new Set();
+    for (const line of lines) {
+      const m = LABELLED.exec(line) || BY_LINE.exec(line);
+      if (!m || COMPANY.test(m[1])) continue;
+      for (const k of roleKeys(m[1])) for (const n of m[2].replace(/\s*@[^\/、;；]*/g, "").split(/\s*[\/、,，&＆;；|]\s*/)) {
+        const raw = n.trim();
+        // "麦浚龙 (Juno Mak)" and "林俊杰 JJ LIN" give both spellings
+        const two = /^([\p{Script=Han}·]{2,8})\s*[（(]?\s*([A-Za-z][\w .'’-]*?)\s*[)）]?$/u.exec(raw);
+        const name = two ? two[1] : raw.replace(/[（(].*?[)）]/g, "").trim();
+        const key = k + "|" + simplified(name).toLowerCase().replace(/\s+/g, "");
+        if (name.length > 1 && name.length <= 40 && !seen.has(key)) { seen.add(key); out.push({ name, lat: two?.[2] || "", role: m[1].trim(), k, uri: "" }); }
+      }
+    }
+    return out;
+  }
+  function lyricCredits(uri) {
+    const e = cache.get(uri);
+    return parseCredits([...new Set([...(built?.uri === uri ? built.c?.credits || [] : []), ...(e?.list || []).flatMap((c) => c.credits || []), ...(e?.cred || [])])]);
+  }
+  // Still no lyricist or composer? They wrote the song, not just this recording: ask about its other recordings, then MusicBrainz
+  const moreMemo = new Map();
+  function moreCredits(t, lang) {
+    if (moreMemo.has(t.uri)) return moreMemo.get(t.uri);
+    const run = (async () => {
+      const out = [];
+      const has = (k) => out.some((x) => x.k === k);
+      try {
+        const q = await qqFind(t);
+        const same = [...q.seen.values()].filter((x) => (x.singer || []).some((z) => norm(z.name) === norm(q.singer) || norm(q.t.artist).includes(norm(z.name))));
+        for (const x of same.slice(0, 3)) {
+          const cs = parseCredits(takeCredits(await qqLyric(x.mid).catch(() => [])).credits);
+          for (const c of cs) if ((c.k === "lyr" || c.k === "comp" || x === q.hit) && !out.some((o) => o.k === c.k && o.name === c.name)) out.push({ ...c, src: "QQ Music" });
+          if (has("lyr") && has("comp")) break;
+          await sleep(500);
+        }
+        if (out.length && lang === "zh-Hant" && (await converters())) for (const c of out) if (HAN.test(c.name)) c.name = toHK(c.name);
+      } catch {}
+      if (has("lyr") && has("comp")) return out;
+      if (!has("lyr") && !has("comp") && writersFor.get(t.uri)?.length) return [...out, ...writersFor.get(t.uri).map((name) => ({ name, lat: "", role: "Writer", k: "write", uri: "", src: "Musixmatch" }))];
+      try {
+        const MB = "https://musicbrainz.org/ws/2/";
+        const isrc = await getIsrc(t).catch(() => null);
+        let id = isrc && (await getJson(`${MB}isrc/${isrc}?fmt=json`))?.recordings?.[0]?.id, exact = !!id;
+        if (!id) {
+          await sleep(1100);
+          const clean = (x) => x.replace(/["\\]/g, ""), first = t.artist.split(",")[0].trim();
+          const r = await getJson(`${MB}recording/?fmt=json&limit=10&query=${encodeURIComponent(`recording:"${clean(coreTitle(cleanTitle(t.title)))}" AND artist:"${clean(first)}"`)}`);
+          id = (r?.recordings || []).find((x) => sameTitle(x.title, t.title) && (x["artist-credit"] || []).some((a) => [a.name, a.artist?.name, ...(a.artist?.aliases || []).map((z) => z.name)].some((z) => norm(z || "") === norm(first))))?.id;
+        }
+        if (id) {
+          await sleep(1100);
+          const r = await getJson(`${MB}recording/${id}?inc=artist-rels+work-rels+work-level-rels&fmt=json`);
+          const K = { lyricist: "lyr", composer: "comp", writer: "write", arranger: "arr", producer: "prod" };
+          const rels = [...(r?.relations || []).filter((x) => x.work).flatMap((x) => x.work.relations || []), ...(exact ? r?.relations || [] : [])];
+          for (const x of rels) if (x.artist && K[x.type] && !out.some((o) => o.k === K[x.type] && o.name === x.artist.name)) out.push({ name: x.artist.name, lat: "", role: x.type, k: K[x.type], uri: "", src: "MusicBrainz" });
+        }
+      } catch {}
+      return out;
+    })();
+    moreMemo.set(t.uri, run);
+    if (moreMemo.size > 60) moreMemo.delete(moreMemo.keys().next().value);
+    return run;
+  }
+  /* Names in their original script (Louis Koo → 古天樂, Faye Wong → 王菲, Daiki Tsuneta → 常田大希).
+     Wikidata first (it knows the Hong Kong spelling), MusicBrainz if Wikidata has nothing.
+     Requests are spaced out and retried when a site is busy; every answer is remembered. */
+  const nameMemo = (() => { try { return JSON.parse(ls.get("agl:names7") || "{}"); } catch { return {}; } })();
+  let nameQueue = Promise.resolve(), nameSaveT = 0;
+  ls.del("agl:mbnames"); ls.del("agl:names2"); ls.del("agl:names3"); ls.del("agl:names4"); ls.del("agl:names5"); ls.del("agl:names6"); for (const k of Object.keys(localStorage)) if (k.startsWith("agltmp:")) ls.del(k); // older, less careful lookups
+  const MUSIC = /singer|musician|composer|lyricist|songwriter|band|group|rapper|producer|actor|actress|idol|arranger|\bdj\b|duo|vocalist|artist|pianist|guitarist|drummer|bassist|cantopop|mandopop|j-pop|k-pop|entertainer|television personality|record producer|unit/i;
+  const NOT_PERSON = /\b(album|single|song|discography|film|episode|television series|video game|tour|award)s?\b/i; // whole words: "singer-songwriter" is a person
+  const LANG_PREF = {
+    "zh-Hant": ["zh-hk", "zh-hant", "zh-tw", "zh-mo", "zh", "yue", "zh-hans", "zh-cn", "ja"],
+    "zh-Hans": ["zh-cn", "zh-hans", "zh", "zh-sg", "zh-hk", "zh-hant", "zh-tw", "ja"],
+    ja: ["ja", "zh-hant", "zh-hk", "zh", "ko"],
+    ko: ["ko", "ja", "zh-hant", "zh"],
+    "": ["ja", "zh-hk", "zh-hant", "zh-tw", "ko", "zh"],
+  };
+  // "Steffunn勳" is not an original-script name; "林家謙" and "常田大希" are
+  const mostlyNative = (v) => { const t = String(v).replace(/[\s·・.]/g, ""); return t.length > 0 && [...t].filter((ch) => nonLatin(ch)).length / [...t].length >= 0.6; };
+  async function getJson(url, tries = 3) {
+    for (let i = 0; i < tries; i++) {
+      try {
+        const r = await fetch(url, { headers: { Accept: "application/json" } });
+        if (r.ok) return await r.json();
+        if (r.status !== 429 && r.status !== 503) return null; // a real "no"
+      } catch {}
+      await sleep(1500 * 2 ** i); // busy: wait and try again
+    }
+    throw new Error("busy");
+  }
+  async function wikidataNative(name, lang) {
+    const base = "https://www.wikidata.org/w/api.php?format=json&origin=*&";
+    const s = await getJson(base + new URLSearchParams({ action: "wbsearchentities", search: name, language: "en", uselang: "en", type: "item", limit: "7" }));
+    const n = name.toLowerCase();
+    const ok = (s?.search || []).filter((x) => MUSIC.test(x.description || "") && !NOT_PERSON.test(x.description || ""));
+    // someone whose main name this is beats someone who only uses it as a nickname
+    const byLabel = ok.filter((x) => String(x.label || "").toLowerCase() === n);
+    const hits = byLabel.length ? byLabel : ok.filter((x) => [x.match?.text, ...(x.aliases || [])].some((v) => String(v || "").toLowerCase() === n));
+    if (!hits.length) return "";
+    await sleep(250);
+    const pref = LANG_PREF[lang] || LANG_PREF[""];
+    const e = await getJson(base + new URLSearchParams({ action: "wbgetentities", ids: hits.slice(0, 2).map((x) => x.id).join("|"), props: "labels", languages: pref.join("|") }));
+    for (const h of hits.slice(0, 2)) {
+      const labels = e?.entities?.[h.id]?.labels || {};
+      for (const p of pref) { const v = labels[p]?.value; if (v && mostlyNative(v)) return v; }
+    }
+    return "";
+  }
+  async function musicbrainzNative(name, lang) {
+    const q = name.replace(/["\\]/g, "");
+    const j = await getJson(`https://musicbrainz.org/ws/2/artist/?query=${encodeURIComponent(`artist:"${q}" OR alias:"${q}" OR sortname:"${q}"`)}&fmt=json&limit=8`);
+    const n = q.toLowerCase().replace(/\s+/g, " ").trim();
+    const flip = (s) => { const p = String(s || "").split(/,\s*/); return (p.length === 2 ? p[1] + " " + p[0] : s || "").toLowerCase(); };
+    const pref = (LANG_PREF[lang] || LANG_PREF[""]).map((x) => x.replace(/-(\w+)$/, (m, r) => "_" + (r.length === 4 ? r[0].toUpperCase() + r.slice(1) : r.toUpperCase())));
+    let best = "", bestScore = -1;
+    const arts = j?.artists || [];
+    const isMain = (a) => String(a.name || "").toLowerCase() === n || flip(a["sort-name"]) === n || (a.aliases || []).some((x) => x.primary && String(x.name || "").toLowerCase() === n);
+    // if someone has this as their main name, only they count
+    const anyMain = arts.some(isMain);
+    for (const a of arts) {
+      if (anyMain && !isMain(a)) continue;
+      const main = String(a.name || "").toLowerCase() === n || flip(a["sort-name"]) === n || (a.aliases || []).some((x) => x.primary && String(x.name || "").toLowerCase() === n);
+      const alias = (a.aliases || []).some((x) => String(x.name || "").toLowerCase() === n);
+      if (!main && !alias) continue;
+      let nat = mostlyNative(a.name) ? a.name : "";
+      if (!nat) {
+        const al = (a.aliases || []).filter((x) => mostlyNative(x.name));
+        for (const p of pref) { const f = al.find((x) => x.locale === p) || (p === "zh" ? al.find((x) => /^zh/.test(x.locale || "")) : null); if (f) { nat = f.name; break; } }
+      }
+      // someone whose main name this is beats someone who only uses it as a nickname
+      const score = (main ? 1000 : 0) + (a.score ?? 0);
+      if (nat && score > bestScore) { best = nat; bestScore = score; }
+    }
+    return best;
+  }
+  // Lyrics can't wait behind a queue of credits, so the singer is looked up at once (Wikidata only)
+  nativeHook = async (name, lang) => {
+    const k = (lang || "") + "|" + name.toLowerCase();
+    const own = SINGERS[name.toLowerCase()];
+    if (nameFits(own, lang)) return own;
+    if (nameMemo[k]) return nameMemo[k];
+    let v = await wikidataNative(name, lang);
+    if (!nameFits(v, lang)) v = "";
+    if (v) { nameMemo[k] = v; ls.set("agl:names7", JSON.stringify(nameMemo)); }
+    return v;
+  };
+  function nativeName(name, lang) {
+    const k = (lang || "") + "|" + name.toLowerCase();
+    const own = SINGERS[name.toLowerCase()];
+    if (nameFits(own, lang)) return Promise.resolve(own);
+    if (k in nameMemo) return Promise.resolve(nameMemo[k]);
+    const run = nameQueue.then(async () => {
+      if (k in nameMemo) return nameMemo[k];
+      let v = "", busy = false;
+      try { v = await wikidataNative(name, lang); } catch { busy = true; }
+      // MusicBrainz only when Wikidata answered and had no one (not when it was just busy)
+      if (!v && !busy) { await sleep(1100); try { v = await musicbrainzNative(name, lang); } catch { busy = true; } }
+      if (!nameFits(v, lang)) v = "";
+      // a Cantonese song gets Hong Kong characters, but only for names written fully in Simplified (张贝芝 → 張貝芝; 范梓謙 stays)
+      if (v && lang === "zh-Hant") { try { if (await converters() && toS(v) === v) v = toHK(v); } catch {} }
+      if (v || !busy) { // remember answers, not outages
+        nameMemo[k] = v;
+        clearTimeout(nameSaveT);
+        nameSaveT = setTimeout(() => ls.set("agl:names7", JSON.stringify(nameMemo)), 800);
+      }
+      return v;
+    });
+    nameQueue = run.then(() => sleep(900), () => sleep(900)); // gentle: about one name a second
+    return run;
+  }
+  function credGroups(d) {
+    const g = Object.fromEntries(ROLES.map((k) => [k, []]));
+    const add = (k, e, nat) => {
+      if (!g[k]) return;
+      const key = e.name.toLowerCase();
+      let x = g[k].find((v) => v.key === key || (v.nat && v.nat === e.name));
+      if (!x) g[k].push((x = { key, name: e.name, nat: nat || (nonLatin(e.name) ? e.name : ""), uri: "", roles: [] }));
+      if (e.uri && !x.uri) x.uri = e.uri;
+      if (e.role && !x.roles.includes(e.role)) x.roles.push(e.role);
+    };
+    for (const e of d.list) add(roleKey(e.role) || roleKey(e.group) || "other", e);
+    // the lyric source's credits are more specific and already in the original script
+    const lyr = d.lyr;
+    for (const k of ["lyr", "comp", "arr", "prod"]) {
+      const mine = lyr.filter((e) => e.k === k);
+      if (!mine.length) continue;
+      if (!g[k].length || g[k].every((x) => !nonLatin(x.name))) {
+        const old = g[k];
+        g[k] = [];
+        for (const e of mine) add(k, e, e.name);
+        for (const x of g[k]) {
+          const o = old.find((v) => v.nat === x.name), lat = mine.find((e) => e.name === x.name)?.lat;
+          if (o) { x.name = o.name; x.uri = o.uri; } else if (lat) x.name = lat;
+        }
+      }
+    }
+    const spot = new Set(g.other.map((x) => x.key));
+    for (const e of lyr) if (e.k === "other" && !spot.has(e.name.toLowerCase())) add("other", e, nonLatin(e.name) ? e.name : "");
+    for (const k of ["lyr", "comp", "write", "arr", "prod"]) {
+      if (g[k].length || (k === "write" && (g.lyr.length || g.comp.length))) continue;
+      for (const e of d.more || []) if (e.k === k) { add(k, e, nonLatin(e.name) ? e.name : ""); if (e.lat) g[k][g[k].length - 1].name = e.lat; }
+    }
+        if (!g.perf.length && d.t) for (const a of S.Player.data?.item?.artists || []) add("perf", { name: a.name, uri: a.uri, role: "" });
+    // original-script names already found
+    for (const k of ROLES) for (const x of g[k]) if (!x.nat && d.nat[x.key]) x.nat = d.nat[x.key];
+    // 藤井風 and 藤井 風 are one person: one spelling everywhere, and no "written by" for someone already named for the words or the music
+    const bare = (v) => String(v || "").toLowerCase().replace(/[\s·・.]+/g, "");
+    const known = Object.entries(d.nat).map(([lat, nat]) => [bare(nat), nat, lat]);
+    for (const k of ROLES) for (const x of g[k]) { const f = x.nat && known.find((v) => v[0] === bare(x.nat)); if (f) { x.nat = f[1]; if (nonLatin(x.name)) x.name = d.list.find((e) => e.name.toLowerCase() === f[2])?.name || x.name; } }
+    const one = (x, v) => v.key === x.key || bare(v.nat || v.name) === bare(x.nat || x.name);
+    if (g.lyr.length || g.comp.length) g.write = g.write.filter((x) => ![...g.lyr, ...g.comp].some((v) => one(x, v)));
+    return g;
+  }
+  function nameHtml(x, k) {
+    const nat = x.nat || (nonLatin(x.name) ? x.name : "");
+    const big = nat || x.name;
+    const small = k === "other" ? x.roles.join(", ") : nat && nat !== x.name ? x.name : "";
+    const tag = x.uri && x.uri.startsWith("spotify:artist:") ? "button" : "div";
+    return `<${tag} class="ac-n" data-key="${esc(x.key)}"${tag === "button" ? ` data-go="${esc(x.uri)}" title="Open artist"` : ""}><span class="nat">${esc(big)}</span>${small ? `<span class="lat">${esc(small)}</span>` : ""}</${tag}>`;
+  }
+  function credRender() {
+    const d = credData;
+    if (!d) return;
+    const g = credGroups(d);
+    const lang = d.lang;
+    const labels = ROLE_NAT[lang] || ROLE_NAT.en;
+    let html = "";
+    for (const k of ROLES) {
+      const xs = g[k];
+      if (!xs.length) continue;
+      const shown = k === "other" && !credOpenOther ? xs.slice(0, 5) : xs;
+      html += `<div class="ac-row"><div class="ac-role"><b>${esc(labels[k])}</b>${lang !== "en" || labels[k] !== ROLE_EN[k] ? `<span>${esc(ROLE_EN[k])}</span>` : ""}</div><div class="ac-names">${shown.map((x) => nameHtml(x, k)).join("")}${shown.length < xs.length ? `<button class="ac-more" data-more="1">Show ${xs.length - shown.length} more</button>` : ""}</div></div>`;
+    }
+    if (g.perf.length) C.artist.textContent = g.perf.map((x) => x.nat || x.name).join(", ");
+    C.body.innerHTML = html || `<div class="ac-empty">Nobody has listed the credits for this song yet.</div>`;
+    const via = S.credits ? (d.list.length ? ["YouTube Music"] : []) : ["Spotify"];
+    if (d.lyr.length) via.push("the lyrics");
+    for (const e of d.more || []) if (!via.includes(e.src)) via.push(e.src);
+    if (d.usedNames) via.push("Wikidata/MusicBrainz");
+    C.foot.innerHTML = `${d.sources.length ? `<p>℗ ${esc(d.sources.join(" · "))}</p>` : ""}${via.length ? `<p>Credits from ${via.length > 1 ? via.slice(0, -1).join(", ") + " and " + via[via.length - 1] : via[0]}.</p>` : ""}`;
+    C.world.innerHTML = worldHtml(d.world, d.rest);
+    // fill in original-script names as they arrive
+    if (lang === "en" && !nonLatin(d.t.title + d.t.artist)) return;
+    const tok = credTok;
+    for (const k of ROLES) for (const x of g[k]) {
+      if (x.nat || nonLatin(x.name)) continue;
+      nativeName(x.name, d.nameLang).then((nat) => {
+        if (!nat || tok !== credTok) return;
+        for (const e of d.list) if (e.name.toLowerCase() === x.key) e.nat = nat;
+        d.nat[x.key] = nat;
+        d.usedNames = true;
+        clearTimeout(d.t2);
+        d.t2 = setTimeout(credRender, 120);
+      });
+    }
+  }
+  async function credLoad() {
+    const t = info();
+    const tok = ++credTok;
+    credOpenOther = false;
+    credUri = t?.uri || "";
+    C.cover.src = t?.img || "";
+    setWords(C.title, t ? shortTitle(t) : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
+    C.artist.textContent = t ? t.artist : "";
+    C.album.textContent = t?.album && !sameName(t.album, t.title) ? t.album : "";
+    C.foot.textContent = "";
+    C.world.textContent = "";
+    credData = null;
+    if (!t || !(S.credits || t.uri.startsWith("spotify:track:"))) { C.body.innerHTML = `<div class="ac-empty">${t ? "Credits are only available for songs." : "Play a song to see who made it."}</div>`; return; }
+    C.body.innerHTML = '<div class="ac-sk" style="width:60%"></div><div class="ac-sk" style="width:85%"></div><div class="ac-sk" style="width:70%"></div><div class="ac-sk" style="width:50%"></div>';
+    const words = () => (built?.uri === t.uri ? (built.c?.lines || []).slice(0, 12).map((l) => l.text).join(" ") : "");
+    const sp = await spotifyCredits(t.uri, t, songLang(t.title + " " + t.artist + " " + words()));
+    if (tok !== credTok) return;
+    const lyrText = words();
+    credData = { t, list: sp.list, sources: sp.sources, lyr: lyricCredits(t.uri), lang: creditLang(t.title + " " + t.artist + " " + lyrText), nat: sp.nat || {}, usedNames: false, nameLang: songLang(t.title + " " + t.artist + " " + lyrText) };
+    credRender();
+    worldStats(t).then((w) => { if (tok === credTok && credData) { credData.world = w; C.world.innerHTML = worldHtml(w, credData.rest); } }).catch(() => {});
+    elsewhere(t).then((r) => { if (tok === credTok && credData && r.length) { credData.rest = r; C.world.innerHTML = worldHtml(credData.world, r); } }).catch(() => {});
+    // once every lyric source has answered, look further for whoever is still missing
+    for (let i = 0; i < 40 && tok === credTok && !cache.get(t.uri)?.done; i++) await sleep(500);
+    if (tok !== credTok || !credData) return;
+    credData.lyr = lyricCredits(t.uri);
+    const g = credGroups(credData);
+    if (!g.lyr.length || !g.comp.length) {
+      const more = await moreCredits(t, credData.nameLang);
+      if (tok !== credTok || !credData) return;
+      credData.more = more;
+    }
+    credRender();
+    const h = credGroups(credData);
+    ls.set("agl:creddiag", JSON.stringify({ at: new Date().toISOString(), title: t.title, spotify: credData.list.length, lyrics: credData.lyr.length, more: (credData.more || []).map((x) => x.src + ":" + x.k).join(), shown: ROLES.map((k) => k + h[k].length).join(" ") })); // the last song only, for troubleshooting
+  }
+  // lyrics often arrive after the credits: add their credit lines when they do
+  lyrHook = () => {
+    if (!credData || !credShown || built?.uri !== credUri) return;
+    const l = lyricCredits(credUri);
+    const lyrText = (built.c?.lines || []).slice(0, 12).map((x) => x.text).join(" ");
+    const lang = creditLang(credData.t.title + " " + credData.t.artist + " " + lyrText);
+    const nameLang = songLang(credData.t.title + " " + credData.t.artist + " " + lyrText);
+    if (l.length !== credData.lyr.length || lang !== credData.lang || nameLang !== credData.nameLang) { if (S.credits && nameLang !== credData.nameLang) return void credLoad(); credData.lyr = l; credData.lang = lang; credData.nameLang = nameLang; credRender(); }
+  };
+  credEl.addEventListener("click", (e) => {
+    if (e.target.closest("[data-more]")) { credOpenOther = true; credRender(); return; }
+    const g = e.target.closest("[data-go]");
+    if (g) go(g.dataset.go);
+  });
   /* ================= entrances ================= */
   const lyrButton = new S.Playbar.Button("Lyrics", ic.lyr, () => toggle("lyrics"), false, false, false);
   lyrButton.register();

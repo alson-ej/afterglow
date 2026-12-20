@@ -32,7 +32,22 @@ headerRules();
 chrome.runtime.onStartup?.addListener(headerRules);
 chrome.runtime.onInstalled.addListener(headerRules);
 
+// Pages that were already open still hold the old copy: start them again with the new one.
+chrome.runtime.onInstalled.addListener(async (d) => {
+  if (d.reason !== "update") return;
+  try { for (const t of await chrome.tabs.query({ url: "https://music.youtube.com/*" })) chrome.tabs.reload(t.id); } catch {}
+});
+// Chrome keeps running the copy it loaded, also after the files in the folder were replaced. When a YouTube Music page
+// opens, compare the two versions and load the new files.
+async function freshen() {
+  try {
+    const disk = await (await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })).json();
+    if (disk.version && disk.version !== chrome.runtime.getManifest().version) chrome.runtime.reload();
+  } catch {} // the files are being copied right now: next time
+}
+
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (m?.t === "hello") { freshen(); return false; }
   if (m?.t === "fetch") {
     if (!ALLOWED.test(m.url || "")) { reply({ error: "not allowed" }); return false; }
     (async () => {

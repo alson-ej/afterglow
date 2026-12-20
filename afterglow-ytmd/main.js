@@ -192,6 +192,8 @@ ipcMain.handle("agl:status", () => status);
 ipcMain.handle("agl:ytm-lyrics", (_e, id) => ytm.lyrics(id).catch(() => ({ timed: null, plain: null })));
 ipcMain.handle("agl:ytm-names", (_e, id) => ytm.names(id).catch(() => ({ names: [] })));
 ipcMain.handle("agl:ytm-song", (_e, title, artist) => ytm.songVersion(title, artist).catch(() => null));
+ipcMain.handle("agl:ytm-credits", (_e, id, lang) => ytm.credits(id, lang).catch(() => null));
+ipcMain.handle("agl:ytm-plays", (_e, id) => ytm.plays(id).catch(() => 0));
 ipcMain.handle("agl:ytm-art", (_e, id) => ytm.art(id).catch(() => ""));
 // Mini mode: a small always-on-top strip with the current line, for gaming, work or a second screen
 let fullBounds = null;

@@ -7,7 +7,7 @@
     css.textContent = __HOME_CSS__ + `
 #agl-yhero{display:none}
 html.agl-home #agl-yhero{display:block}
-#agl-yhero{width:var(--ytmusic-content-width);margin:20px auto 30px;color:var(--spice-text);font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size}
+#agl-yhero{width:var(--ytmusic-content-width);margin:20px auto 30px;color:var(--spice-text);font-family:Inter,"Segoe UI","Noto Sans HK","Pretendard Variable","Yu Gothic UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size}
 #agl-yhero *{box-sizing:border-box}
 #agl-yhero [hidden]{display:none !important}
 #agl-yhero .yh-greet{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4;color:var(--spice-subtext);margin:0 0 14px}

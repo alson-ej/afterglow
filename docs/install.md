@@ -36,6 +36,8 @@ If Afterglow disappears after a Spotify update, run `spicetify backup apply`.
 3. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` in it). In this repository it is `afterglow-ytm`.
 4. Open or reload music.youtube.com.
 
+To update, replace the files in that folder and open YouTube Music again. Coming from 1.1.2 or older, also click the reload arrow on Afterglow's card in the extensions page once.
+
 More detail: [HOW TO INSTALL.txt](../afterglow-ytm/HOW%20TO%20INSTALL.txt).
 
 ## YouTube Music Desktop (ytmdesktop 2)

@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld("agl", {
   ytmLyrics: (id) => ipcRenderer.invoke("agl:ytm-lyrics", id),
   ytmNames: (id) => ipcRenderer.invoke("agl:ytm-names", id),
   ytmSong: (title, artist) => ipcRenderer.invoke("agl:ytm-song", title, artist),
+  ytmCredits: (id, lang) => ipcRenderer.invoke("agl:ytm-credits", id, lang),
+  ytmPlays: (id) => ipcRenderer.invoke("agl:ytm-plays", id),
   ytmArt: (id) => ipcRenderer.invoke("agl:ytm-art", id),
   mini: (on) => ipcRenderer.invoke("agl:mini", on),
   onPage: (cb) => ipcRenderer.on("agl:page", (_e, p) => cb(p)),
