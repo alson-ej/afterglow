@@ -16,8 +16,7 @@ jobs:
       - name: Every script can be read
         run: |
           for f in $(git ls-files '*.js' ':!:ytm-home.js' ':!:**/vendor/**'); do echo "$f"; node --check "$f"; done
-      - name: The YouTube Music versions match the source
+      - name: The YouTube Music version matches the source
         run: |
-          python3 build-ytm.py ext
-          python3 build-ytm.py app
+          python3 build-ytm.py
           git diff --exit-code

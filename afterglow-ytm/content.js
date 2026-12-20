@@ -1,11 +1,11 @@
-// Afterglow 1.2.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
+// Afterglow 1.2.1 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
-  if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
+  if (!S || !document.body) { setTimeout(Afterglow, 30); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.2.0";
+  window.__afterglow = "1.2.1";
 
   /* ================= styles ================= */
   const css = `
@@ -63,7 +63,16 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 #agl:fullscreen,#agl:fullscreen *{-webkit-app-region:no-drag}
 #agl:fullscreen .agl-win{right:20px!important}
 /* the browser draws its own round exit button at the top centre in fullscreen: keep the tabs out from under it */
-#agl:fullscreen .agl-top{justify-content:flex-start;padding-left:24px}
+#agl:fullscreen .agl-top{justify-content:flex-end;padding:0 164px 0 0}
+/* names that open their page */
+.agl-go{color:inherit;text-decoration:none;cursor:pointer;border-radius:4px}
+.agl-go:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+/* full screen: what it plays from at the top left, the next song at the top right */
+.agl-from{position:absolute;left:24px;top:22px;z-index:4;display:none;max-width:min(420px,30vw);line-height:1.35}
+#agl:fullscreen .agl-from.on{display:block}
+.agl-from :is(small,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl-from small{font-size:13px;font-weight:500;color:rgba(255,255,255,.66)}
+.agl-from b{font-size:14px;font-weight:650}
 #agl.idle{cursor:none}
 #agl :focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
 
@@ -138,6 +147,9 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-up{position:absolute;left:24px;bottom:12px;z-index:3;display:flex;align-items:center;gap:12px;max-width:min(360px,40vw);padding:4px 14px 4px 4px;border-radius:10px;text-align:left;opacity:0;visibility:hidden;translate:0 14px;transition:opacity .4s ease,translate .6s var(--sp),visibility 0s .4s,background .15s}
 .agl-up.on{opacity:1;visibility:visible;translate:none;transition:opacity .5s ease,translate .7s var(--sp),background .15s}
 .agl-up:hover{background:rgba(255,255,255,.12)}
+#agl:fullscreen .agl-up{left:auto;right:20px;top:18px;bottom:auto;translate:0 -14px}
+#agl:fullscreen .agl-up.on{translate:none}
+#agl:fullscreen:not(.idle) .agl-up.on{translate:0 50px}
 .agl-up img{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:rgba(255,255,255,.1)}
 .agl-up span{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;min-width:0;line-height:1.35}
 .agl-up small{font-size:13px;font-weight:500;color:rgba(255,255,255,.66);grid-row:1/3;align-self:center;margin-right:4px}
@@ -195,7 +207,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-foot{position:absolute;right:24px;bottom:22px;z-index:3;display:flex;gap:8px;align-items:center}
 @media (min-width:821px) and (max-width:1240px){.agl-foot{flex-wrap:wrap;justify-content:flex-end;max-width:calc(54vw - 24px)}}
 .agl-chip{display:inline-flex;align-items:center;gap:2px;border-radius:10px;background:rgba(255,255,255,.16);font-size:12.5px;font-weight:500;color:rgba(255,255,255,.92)}
-.agl-chip button{padding:7px 11px;border-radius:10px;transition:background .2s}
+.agl-chip button{padding:7px 11px;border-radius:10px;white-space:nowrap;transition:background .2s}
 .agl-chip button:hover{background:rgba(255,255,255,.16)}
 .agl-chip span{min-width:86px;text-align:center;font-variant-numeric:tabular-nums}
 .agl-chip[hidden],.agl-chip button[hidden]{display:none}
@@ -258,40 +270,85 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .st-lfm .lf-help{font-size:12.5px;margin-top:14px}
 .st-lfm-edit{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
+/* narrow windows: the tabs move left, away from the window buttons */
+@media (max-width:940px){.agl-top{justify-content:flex-start;padding-left:24px}}
+@media (max-width:820px){.agl-foot{left:24px;gap:6px;flex-wrap:wrap;justify-content:flex-end}.agl-chip button{padding:7px 9px}.agl-chip span{min-width:64px}}
+@media (max-width:700px){.agl-seg button{padding:7px 11px}}
 @media (max-width:900px){.agl-grid>.agl-lyr,.agl-grid>.agl-q,.agl-grid>.agl-cv{grid-column:1}.agl-grid{grid-template-columns:minmax(0,1fr);padding:76px 7vw 64px}.agl-side{display:none}.st-body{grid-template-columns:1fr}.st-collage{width:min(80vw,50vh)}}
 @media (prefers-reduced-motion:reduce){#agl .agl-lines,#agl .agl-line,#agl .agl-gap,#agl .agl-page,#agl .agl-pill,#agl .agl-side,#agl .agl-lyr,#agl .agl-q,#agl .agl-cv,#agl .agl-up{transition-duration:.01s;scale:none}#agl .agl-shimmer,#agl .agl-fixm{animation:none}}
 .agl-desk[hidden]{display:none}
 .agl-desk.lit{background:rgba(255,255,255,.9);color:var(--ink,#222)}
 /* ---------- lyric video ---------- */
 .vd-stage{position:absolute;inset:0;overflow:hidden;contain:strict}
-.vd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:9vh 8vw;text-align:center}
-.vd-t,.vd .va,.vd .vb{font-weight:800;line-height:1.16;letter-spacing:-.03em;text-wrap:balance;max-width:100%;word-spacing:.07em}
-#agl .vd-t:is([lang^=zh],[lang=ja]),#agl .vd :is(.va,.vb):is([lang^=zh],[lang=ja]){line-height:1.28;letter-spacing:.01em}
+.vd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:13vh 8vw 11vh}
 .vd .w{display:inline-block;white-space:pre-wrap}
-.vd-b{position:relative;display:flex;flex-direction:column;align-items:center}
-.vd-s{font-size:clamp(15px,1.7vw,28px);font-weight:600;line-height:1.4;margin-top:1.1em;opacity:.85;text-wrap:balance;max-width:70vw}
-.vd.low{align-items:flex-end;justify-content:flex-start;text-align:left;padding-bottom:13vh}
-.vd.low .vd-b{align-items:flex-start}
-.vd:is(.rows,.steps) .ph{display:block;width:max-content;max-width:none}
-.vd:is(.rows,.steps) .vd-t{text-align:left}
-.vd.steps .ph:nth-child(2){margin-left:1em}.vd.steps .ph:nth-child(3){margin-left:2em}.vd.steps .ph:nth-child(4){margin-left:3em}.vd.steps .ph:nth-child(5){margin-left:4em}
-.vd.tall .vd-t{writing-mode:vertical-rl;text-align:start;text-wrap:wrap}
-#agl .vd.tall .vd-t{line-height:1.5;letter-spacing:.06em}
-.vd.tall .ph{display:block;max-width:none}
-.vd.tall .ph:nth-child(even){padding-inline-start:1em}
-.vd .ghost{position:absolute;left:0;right:0;top:0;opacity:0}
-.vd.v1:not(.tall){justify-content:flex-start;text-align:left}.vd.v1 .vd-b{align-items:flex-start}
-.vd.v2:not(.tall){justify-content:flex-end;text-align:right}.vd.v2 .vd-b{align-items:flex-end}
-.vd.v1.tall{justify-content:flex-start;padding-left:16vw}.vd.v2.tall{justify-content:flex-end;padding-right:16vw}
-.vd.two .vd-b{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between;gap:4vw}
+.vd-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.12em;width:max-content;max-width:100%}
+.vd-l{font-weight:900;line-height:1.12;letter-spacing:-.02em;text-wrap:balance;max-width:100%}
+#agl .vd-l:is([lang^=zh],[lang=ja]){line-height:1.16;letter-spacing:.02em}
+#agl .vd-l:is([lang^=zh],[lang=ja]) .ph{max-width:none}
+/* a thin outline: the letters minus their own inside, so crossing strokes don't show as text-stroke would */
+/* per word, so that a word fading in is already an outline */
+.vd .o{opacity:.92}
+.vd .o .w,.vd>.o{filter:url(#agl-line)}
+.vd>.o .w{filter:none}
+.vd .s{font-size:.5em;letter-spacing:.01em}
+.vd.cols{align-items:flex-start;justify-content:flex-end}
+.vd.cols.mid{align-items:center;justify-content:center}
+.vd.cols .vd-b{writing-mode:vertical-rl;max-width:none;gap:.1em}
+#agl .vd.cols .vd-l{line-height:1.08;letter-spacing:.02em}
+#agl .vd.cols .s{letter-spacing:.16em;line-height:1.35}
+.vd.cols .ph{display:block;max-width:none}
+.vd.cols .ph+.ph{margin-inline-start:.9em}
+.vd.low{align-items:flex-end;justify-content:flex-start}
+.vd.left{justify-content:flex-start}
+.vd .r{align-self:flex-end;text-align:right}
+.vd .i1{margin-inline-start:1.1em}.vd .i2{margin-inline-start:2.4em}.vd .i3{margin-inline-start:.45em}
+.vd.cols .i1{margin-inline-start:.6em}.vd.cols .i2{margin-inline-start:1.2em}
+#agl .vd.cols :is(.vd-l,.ph){text-align:start}
+#agl .vd.cols .short,#agl .vd.cols .short *{white-space:nowrap;text-wrap:nowrap}
+.vd .bg{font-size:.34em;font-weight:600;letter-spacing:0;opacity:.8}
+/* still: one or two lines in a light hand, a lot of air */
+.vd.still .vd-l{font-weight:500;line-height:1.4;letter-spacing:0}
+.vd.still:not(.cols) .vd-b{align-items:center;text-align:center;gap:.5em}
+#agl .vd.still.cols .vd-l{letter-spacing:.22em;line-height:1.8}
+.vd.still.cols .vd-l+.vd-l{margin-inline-start:2.2em}
+/* drift: a page of type in different sizes, stepping across */
+.vd.drift .vd-l{font-weight:600}
+.vd.drift:not(.cols) .vd-l:lang(en),.vd.drift:not(.cols) .vd-l:not([lang]){font-style:italic}
+/* poster: every line as wide as the block */
+.vd.poster .vd-b{gap:0}
+.vd.poster .vd-l{width:max-content;max-width:none;line-height:1;white-space:nowrap;letter-spacing:-.04em;word-spacing:.12em}
+#agl .vd.poster:not(.cols) .vd-l:is([lang^=zh],[lang=ja],[lang=ko]){line-height:1.1;letter-spacing:-.01em}
+/* echo: the line once solid, the rest of the wall in outline */
+.vd.echo:not(.two){padding:0}
+.vd.echo .vd-b{align-items:center;gap:0}
+.vd.echo .vd-l{max-width:none;white-space:nowrap;line-height:1.1}
+.vd.echo .o{opacity:.5}
+.vd.echo .o.far{opacity:.26}
+.vd.echo .vd-l{word-spacing:.08em}
+/* chorus: the line small, its word huge behind it */
+.vd-big{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#agl .vd-big>div{font-weight:900;white-space:nowrap;line-height:1.1;letter-spacing:-.02em;filter:url(#agl-line);opacity:.5}
+.vd.hero .vd-b{align-items:center;text-align:center}
+/* two people at once */
+.vd.two .vd-b{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between;align-items:center;gap:4vw}
 .vd.two .turn{flex-direction:row-reverse}
-.vd.two .va,.vd.two .turn .vb{text-align:left}.vd.two .vb,.vd.two .turn .va{text-align:right}
-.vd.two .vd-s{flex-basis:100%;margin:0 auto}
-.vd.card{flex-direction:column}
+.vd.two .vb{text-align:right}.vd.two .turn .vb{text-align:left}.vd.two .turn .va{text-align:right}
+/* romanised or translated words for the line being sung */
+.vd-s{position:absolute;left:8vw;right:8vw;bottom:8.5vh;text-align:center;font-size:clamp(15px,1.5vw,26px);font-weight:550;line-height:1.4;text-wrap:balance;opacity:0}
+.vd-s+.vd-s{bottom:5vh}
+.vd.card{flex-direction:column;text-align:center}
 .vd.card img{width:min(34vh,26vw);aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);margin-bottom:4.5vh}
-.vd.card h2{font-size:clamp(30px,4.2vw,72px);font-weight:800;line-height:1.18;letter-spacing:-.03em;margin:0 0 .25em;text-wrap:balance;max-width:80vw}
+.vd.card h2{font-size:clamp(30px,4.2vw,72px);font-weight:800;line-height:1.18;letter-spacing:-.02em;margin:0 0 .25em;text-wrap:balance;max-width:80vw}
 .vd.card p{font-size:clamp(17px,1.7vw,28px);font-weight:550;margin:0;color:rgba(255,255,255,.84);text-wrap:balance;max-width:70vw}
 .vd.card small{font-size:15px;font-weight:500;margin-top:24px;color:rgba(255,255,255,.8)}
+/* typefaces: a heavy serif, a lighter book hand, or the page's own sans */
+#agl .vd.serif :is(.vd-l,.vd-big>div,h2){font-family:"Source Serif 4",serif}
+#agl .vd.serif :is(.vd-l,.vd-big>div,h2)[lang=zh-Hant]{font-family:"Source Serif 4","Noto Serif HK",serif}
+#agl .vd.serif :is(.vd-l,.vd-big>div,h2)[lang=zh-Hans]{font-family:"Source Serif 4","Noto Serif SC",serif}
+#agl .vd.serif :is(.vd-l,.vd-big>div,h2)[lang=ja]{font-family:"Source Serif 4","Noto Serif JP",serif}
+#agl .vd.serif :is(.vd-l,.vd-big>div,h2)[lang=ko]{font-family:"Noto Serif KR","Source Serif 4",serif}
+#agl .vd.book :is(.vd-l,.vd-big>div,h2)[lang=ja]{font-family:"Source Serif 4","Shippori Mincho","Noto Serif JP",serif}
 /* ---------- lyric cards ---------- */
 .agl-card{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,10,14,.55)}
 .agl-card[hidden]{display:none}
@@ -472,6 +529,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   root.innerHTML = `
 <div class="agl-bg"><canvas class="agl-gl"></canvas><div class="agl-shade"></div></div>
 <div class="agl-top"><div class="agl-seg" role="tablist"><i class="agl-pill"></i><button class="agl-b on" data-page="lyrics">Lyrics</button><button class="agl-b" data-page="queue" title="What plays next: click a song to play it (Alt+Q)">Queue</button><button class="agl-b" data-page="credits" title="Who made this song (Alt+C)">Credits</button><button class="agl-b" data-page="video" title="This song as a lyric video (Alt+V)">Video</button><button class="agl-b" data-page="stats">Stats</button></div></div>
+<div class="agl-from"><small></small><b></b></div>
 <div class="agl-win">
   <button class="agl-b agl-ic agl-desk" data-a="desk" title="Mini lyrics: a small window that stays on top (Alt+D)" aria-label="Mini lyrics" hidden>${ic.desk}</button>
   <button class="agl-b agl-ic" data-a="full" title="Fullscreen">${ic.full}</button>
@@ -582,7 +640,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   const el = {
     bg: q(".agl-bg"), gl: q(".agl-gl"), toast: q(".agl-toast"), tv: q(".agl-tv"), src: q(".agl-src"), srcw: q(".agl-srcw"), voicew: q(".agl-voicew"), voiceb: q(".agl-voiceb"), fixw: q(".agl-fixw"), unmark: q('[data-a="unmark"]'), subb: q(".agl-subb"), alignw: q(".agl-alignw"), align: q(".agl-align"), img: q(".agl-art img"),
     title: q(".agl-title"), artist: q(".agl-artist"), album: q(".agl-album"), bar: q(".agl-track b"), track: q(".agl-track"),
-    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"), q: q(".agl-q"), ql: q(".agl-ql"), cv: q(".agl-cv"), up: q(".agl-up"),
+    t0: q(".agl-t0"), t1: q(".agl-t1"), play: q(".agl-play"), lyr: q(".agl-lyr"), lines: q(".agl-lines"), q: q(".agl-q"), ql: q(".agl-ql"), cv: q(".agl-cv"), up: q(".agl-up"), from: q(".agl-from"),
     pLyrics: q(".agl-lyrics"), pStats: q(".agl-stats"), pVideo: q(".agl-video"), stage: q(".vd-stage"), desk: q(".agl-desk"),
     card: q(".agl-card"), cardList: q(".cd-list"), cardView: q(".cd-view"),
     stTitle: q(".st-title"), stSub: q(".st-sub"), collage: q(".st-collage"), list: q(".st-list"),
@@ -607,20 +665,27 @@ uniform vec2 r;uniform float t;uniform vec3 a[5];uniform vec3 b[5];uniform float
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,s=.5;for(int i=0;i<3;i++){v+=s*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;s*=.5;}return v;}
+// a current: which way the water moves here. It follows the contours of a slow height map, so it bends and swirls but never piles up
+vec2 flow(vec2 p,float T){float e=.09;vec2 q=p*.85+vec2(T*.35,-T*.22);float a=n(q+vec2(0.,e)+T*.3)-n(q-vec2(0.,e)+T*.3),b=n(q+vec2(e,0.)+T*.3)-n(q-vec2(e,0.)+T*.3);return vec2(a,-b)/(2.*e);}
 void main(){
   vec2 uv=gl_FragCoord.xy/r;float k=r.x/r.y;vec2 p=vec2(uv.x*k,uv.y);
-  float T=t*.045;
-  vec2 q=vec2(fbm(p*1.15+vec2(0.,T)),fbm(p*1.15+vec2(5.2,1.3)-T));
-  vec2 s=p+(q-.5)*.95;
+  float T=t*.07;
+  // like ink in water: each point is carried back along the current in a few steps, then folded finely by what it met
+  vec2 s=p;
+  for(int i=0;i<6;i++)s-=flow(s*1.25+float(i)*.11,T)*.15;
+  vec2 q=vec2(fbm(s*1.5+vec2(0.,T)),fbm(s*1.5+vec2(5.2,1.3)-T));
+  s+=(q-.5)*1.15;
+  float fold=fbm(s*vec2(1.7,2.6)+q*1.6+T*.6);
   vec3 col=vec3(0.);float tw=0.;
   for(int i=0;i<5;i++){
     float f=float(i);
-    vec2 c=vec2(.5*k+.44*k*cos(T*(.9+.13*f)+f*1.7),.5+.4*sin(T*(1.1-.09*f)+f*2.3));
+    vec2 c=vec2(.5*k+.44*k*cos(T*(.5+.08*f)+f*1.7),.5+.4*sin(T*(.6-.05*f)+f*2.3));
     float d=length(s-c);
-    float w=exp(-d*d*(4.6+f*.5))*(1.25-f*.12);
+    float w=(1.25-f*.12)/pow(d*d+.07,3.2); // falls off quickly but never to nothing
     col+=mix(b[i],a[i],m)*w;tw+=w;
   }
   col/=max(tw,1e-4);
+  col*=.74+.42*fold; // light catching the folds
   col*=mix(.86,1.04,uv.y);
   gl_FragColor=vec4(pow(col,vec3(1./2.2))+(h(gl_FragCoord.xy+fract(t))-.5)/200.,1.);
 }`;
@@ -651,11 +716,11 @@ void main(){
       if (!running) return;
       requestAnimationFrame(draw);
       // Watch how smoothly the page itself is running and back off if the computer is busy:
-      // 20 fps normally (the motion is slow, so it still looks fluid), 12 fps when busy, still when struggling.
+      // 30 fps normally, 15 when busy, still when struggling.
       if (lastRaf) ema = ema * 0.94 + Math.min(now - lastRaf, 200) * 0.06;
       lastRaf = now;
       const fading = now - mixAt < 1900;
-      const every = calm.matches || ema > 45 ? (fading ? 80 : Infinity) : ema > 26 ? 83 : 50;
+      const every = calm.matches || ema > 45 ? (fading ? 80 : Infinity) : ema > 26 ? 65 : 31;
       if (!gl || document.hidden || now - last < every) return;
       last = now;
       const w = Math.max(144, Math.round(innerWidth / 6)), h = Math.max(90, Math.round(innerHeight / 6));
@@ -1595,6 +1660,40 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     layoutLine(host, plainTokens(t), (host.lang || sl || "").split("-")[0]);
   }
 
+  /* ---------- names that open the page of an artist, album or playlist ---------- */
+  const canGo = (uri) => (S.openPage ? /^ytm[bcl]:./ : /^spotify:(artist|album|playlist|show|collection|user:[^:]+:(playlist|collection))\b/).test(uri || "");
+  // one link per artist when each has a page, otherwise the line as it is
+  const artistsOf = (t) => (t.artists?.length > 1 && t.artists.every((a) => a.name) ? t.artists : [{ name: t.artist, uri: t.artists?.[0]?.uri || t.artistUri }]);
+  const albumOf = (t) => ({ name: t.album, uri: t.albumPage || t.albumUri });
+  function setLinks(host, parts, sl) {
+    const text = parts.map((p) => p.name).join(", ");
+    if (!parts.some((p) => canGo(p.uri))) return setWords(host, text, sl);
+    host.textContent = "";
+    setLang(host, text, sl);
+    parts.forEach((p, i) => {
+      if (i) host.append(", ");
+      const n = document.createElement(canGo(p.uri) ? "a" : "span");
+      if (canGo(p.uri)) { n.className = "agl-go"; n.dataset.go = p.uri; n.tabIndex = 0; n.setAttribute("role", "link"); }
+      setWords(n, p.name, sl);
+      host.appendChild(n);
+    });
+  }
+  // the page opens behind the lyrics, so they have to go
+  function openPage(uri) {
+    if (!canGo(uri)) return;
+    if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+    if (open) setOpen(false);
+    if (S.openPage) S.openPage(uri); else go(uri);
+  }
+  const goLink = (e) => {
+    const n = e.target.closest?.(".agl-go[data-go]");
+    if (!n || (e.type === "keydown" && e.key !== "Enter")) return;
+    e.preventDefault(); e.stopPropagation();
+    openPage(n.dataset.go);
+  };
+  document.addEventListener("click", goLink, true);
+  document.addEventListener("keydown", goLink, true);
+
   /* ---------- duets: who sings which line ---------- */
   // Chinese and Japanese lyric sites mark duets with "男：", "女：", "合：" or the singer's name.
   // First voice sings from the left, second from the right, together in the centre.
@@ -2196,19 +2295,22 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(t.title) || /^(.+?)\s*[(（]([^()（）]+)[)）]$/.exec(t.title), b = m && norm(m[2]), a = norm(t.album || "");
     return b && b.length > 7 && a !== norm(t.title) && a.includes(b) ? m[1] : t.title;
   }
-  let shownUri = "";
+  let shownUri = "", shownPages = "";
+  const pagesOf = (t) => [...artistsOf(t).map((a) => a.uri), albumOf(t).uri].join();
+  function drawNames(t) {
+    const sl = songLang(t.title + t.artist + t.album);
+    shownPages = pagesOf(t);
+    setLinks(el.artist, artistsOf(t), sl);
+    setLinks(el.album, t.album && !sameName(t.album, t.title) ? [albumOf(t)] : [], sl);
+  }
   function showTrack(t) {
     const fresh = open && shownUri !== t.uri;
     shownUri = t.uri;
     if (fresh) for (const n of [el.title, el.artist, el.album]) ghost(n, [{ opacity: 1 }, { opacity: 0, translate: "0 -8px" }], { duration: 200 });
     el.title.textContent = shortTitle(t);
     // singles: the album has the song's name, so don't repeat it
-    el.artist.textContent = t.artist;
-    el.album.textContent = t.album && !sameName(t.album, t.title) ? t.album : "";
-    const sl = songLang(t.title + t.artist + t.album);
-    setWords(el.title, shortTitle(t), sl);
-    setWords(el.artist, t.artist, sl);
-    setWords(el.album, el.album.textContent, sl);
+    setWords(el.title, shortTitle(t), songLang(t.title + t.artist + t.album));
+    drawNames(t);
     swapPicture(el.img, t.img);
     if (!fresh) return;
     [el.title, el.artist, el.album].forEach((n, i) => rise(n, 12, 90 + i * 55));
@@ -2366,7 +2468,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     if (n === 1 || n === 10 || n === 100) keep("agl:faults", { at: new Date().toISOString(), where, msg, ...(at ? { stack: hide(at).slice(0, 400) } : {}), ...(n > 1 ? { times: n } : {}) }, 60);
   }
   // no user names from folder paths, no keys from addresses
-  function hide(x) { return String(x).replace(/([A-Za-z]:[\\/]+Users[\\/]+|\/(?:home|Users)\/)[^\\/\s:]+/g, "$1…").replace(/([?&](?:api_key|usertoken|token|key|user|sig)=)[^&\s]+/gi, "$1…"); }
+  function hide(x) { return String(x).replace(/([A-Za-z]:[\\/]+Users[\\/]+|\/(?:home|Users)\/)[^\\/:\r\n]+/g, "$1…").replace(/([?&](?:api_key|usertoken|token|key|user|sig)=)[^&\s]+/gi, "$1…"); }
   const ours = (x) => /afterglow|chrome-extension:|\/renderer\//i.test(String(x || ""));
   addEventListener("error", (e) => { if (e.message && (ours(e.filename) || ours(e.error?.stack))) fault("page", e.error || e.message); });
   addEventListener("unhandledrejection", (e) => { if (ours(e.reason?.stack)) fault("promise", e.reason); });
@@ -2720,7 +2822,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
   // A web page's own small window always gets a bar with the site's address. The browser's video window doesn't, so here
   // the mini lyrics are a live picture: the cover, the line being sung and the one after it, drawn as frames of a video.
   // The browser adds its own buttons when you point at it (previous, pause, next, back to the tab, close).
-  const canDesk = !!document.pictureInPictureEnabled && "MediaStreamTrackGenerator" in window && !S.noDesk;
+  const canDesk = !!document.pictureInPictureEnabled && "MediaStreamTrackGenerator" in window;
   const Desk = (() => {
     const W = 368, H = 160, ART = H, X = 128, ROOM = W - X - 18, UN = 0.42; // browsers don't make this window lower than about 160
     let cv = null, cx = null, out = null, video = null, box = null, timer = 0, k = 0;
@@ -3008,32 +3110,55 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
   })();
 
   /* ================= lyric video ================= */
-  // The song as a lyric video: every line gets its own scene, and each word comes in as it is sung. How a line is staged
-  // depends on its length, its script, who sings it and whether it comes back, so a chorus looks the same each time.
+  // The song as a lyric video. Each song gets one look, from how fast it is sung and the colours of its cover:
+  //   still   slow, quiet cover      one or two light serif lines with a lot of air
+  //   ink     slow or medium         small solid lines beside large outlined ones, building up and clearing together
+  //   drift   medium, vivid cover    serif lines in different sizes, stepping across the screen
+  //   poster  fast, vivid cover      a heavy block where every line is as wide as the next
+  //   echo    fast, quiet cover      one line, repeated in outline above and below
+  // A chorus line stands alone with its main word huge behind it. Chinese and Japanese run in columns from the right.
+  const VFONT = { latin: ["v-serif", '"Source Serif 4"'], "zh-Hant": ["v-hk", '"Noto Serif HK"'], "zh-Hans": ["v-sc", '"Noto Serif SC"'], ja: ["v-jp", '"Noto Serif JP"'], ko: ["v-kr", '"Noto Serif KR"'] };
+  Object.assign(FONT_URL, {
+    "v-serif": "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap",
+    "v-hk": gf("Noto+Serif+HK"), "v-sc": gf("Noto+Serif+SC"), "v-jp": gf("Noto+Serif+JP"), "v-kr": gf("Noto+Serif+KR"),
+    "v-mincho": "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&display=swap",
+  });
   const Stage = (() => {
-    let of = null, plan = [], cur = -9, sc = null;
+    let of = null, from = null, look = "ink", pages = [], pageOf = [], cur = -9, sc = null;
     const calm = matchMedia("(prefers-reduced-motion: reduce)"), EASE = "cubic-bezier(.16,.84,.3,1)";
-    const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
     // how much there is to read: a Chinese, Japanese or Korean character counts for about two letters
     const weight = (s) => [...s].reduce((n, c) => n + (HAN.test(c) || KANA.test(c) || HANGUL.test(c) ? 2 : /\s/.test(c) ? 0.5 : 1), 0);
+    const langAt = (it) => it.el?.lang || "";
+    const upright = (it) => /^(zh|ja)/.test(langAt(it)) && !/[A-Za-z0-9]/.test(it.text);
+    function lookFor(list) {
+      let w = 0, ms = 0;
+      for (const it of list) if (it.text) { w += weight(it.text); ms += it.raw?.length ? Math.max(300, it.raw.at(-1).t + it.raw.at(-1).d - it.t) : Math.min(it.end - it.t, 7000); }
+      const pace = ms ? (w / ms) * 1000 : 0, vivid = (lastDesign?.dom.c || 0) > 0.09;
+      return pace < 5.5 ? (vivid ? "ink" : "still") : pace < 10 ? (vivid ? "drift" : "ink") : vivid ? "poster" : "echo";
+    }
+    // the word a chorus line is about: its longest, and of those the last
+    const SMALL = new Set("the and that this with you your for from but not are was were have has had what when where they them then than will just all its it's i'm into over".split(" "));
+    function keyWord(text, lang) {
+      let words;
+      try { words = [...new Intl.Segmenter(lang || "en", { granularity: "word" }).segment(text)].filter((x) => x.isWordLike).map((x) => x.segment); } catch { words = text.split(/[\s,.!?]+/); }
+      const ok = words.filter((x) => !SMALL.has(x.toLowerCase()) && [...x].length <= 12), w = (x) => Math.min(weight(x), 9);
+      return ok.reduce((a, b) => (w(b) >= w(a) ? b : a), ok[0] || "");
+    }
+    const ROOM = { ink: [4, 100], drift: [3, 84], poster: [4, 110], still: [2, 60], echo: [1, 999] };
     function planFor(list) {
-      const times = {}, set = new Map();
+      const times = {};
+      let n = 0, again = 0;
       for (const it of list) if (it.text) { const k = norm(it.text); times[k] = (times[k] || 0) + 1; }
-      let last = "", n = 0;
-      return list.map((it) => {
-        if (!it.text) return null;
-        if (it.alts) return { how: "two" };
-        const k = norm(it.text), w = weight(it.text), ph = it.text.trim().split(/\s+/).length, upright = /^(zh|ja)/.test(it.el?.lang || "") && !/[A-Za-z0-9]/.test(it.text);
-        const can = ["centre"];
-        if (w <= 12) can.push("big");
-        if (upright && w >= 8 && w <= 40) can.push("tall");
-        if (ph >= 2 && ph <= 5 && w <= 56) can.push("steps", "rows");
-        if (times[k] > 1 && w <= 30) can.push("echo");
-        if (w > 12) can.push("low");
-        let how = set.get(k);
-        if (!how) { const h = hash(k) + n; how = can[h % can.length]; if (how === last && can.length > 1) how = can[(h + 1) % can.length]; set.set(k, how); }
-        last = how; n++;
-        return { how, back: times[k] > 1 };
+      for (const it of list) if (it.text) { n++; if (times[norm(it.text)] > 1) again++; }
+      const most = Math.max(0, ...Object.values(times)), all = again > n * 0.6; // nearly everything repeats: only the most sung line is the chorus
+      pages = []; pageOf = [];
+      let p = null, room = 0, prev = null;
+      list.forEach((it, i) => {
+        if (!it.text) { p = null; return; }
+        const k = norm(it.text), w = weight(it.text), kind = it.alts ? "two" : w <= 40 && (all ? times[k] === most && most > 2 : times[k] > 1) ? "hero" : "verse", up = upright(it);
+        const joins = p && kind === "verse" && p.kind === "verse" && p.up === up && p.at.length < ROOM[look][0] && room + w <= ROOM[look][1] && it.t - prev.t < 9000;
+        if (!joins) { pages.push((p = { kind, up, at: [], n: pages.length })); room = 0; }
+        p.at.push(i); room += w; prev = it; pageOf[i] = p;
       });
     }
     function clear() { if (sc) for (const a of sc.anims) a.cancel(); sc = null; el.stage.textContent = ""; }
@@ -3046,92 +3171,181 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     const play = (node, frames, o) => { const a = node.animate(frames, { fill: "both", ...o }); sc.anims.push(a); return a; };
     // as large as fits, without ever cutting a word
     function fit(node, size, w, h) {
-      node.style.maxWidth = Math.round(w) + "px";
-      const ok = (v) => { node.style.fontSize = v.toFixed(1) + "px"; return node.offsetHeight <= h && node.offsetWidth <= w + 1 && node.scrollWidth <= w + 1; };
-      if (ok(size)) return;
-      let lo = size * 0.12, hi = size;
-      for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+      // a vertical block reports its own width wrong when its columns wrap: ask the lines, and the words, since one long word can stick out of its line
+      const size2 = () => { const r = [node, ...node.querySelectorAll(".vd-l,.wd")].map((x) => x.getBoundingClientRect()); return [Math.max(...r.map((x) => x.right)) - Math.min(...r.map((x) => x.left)), Math.max(...r.map((x) => x.bottom)) - Math.min(...r.map((x) => x.top))]; };
+      const ok = (v) => { node.style.fontSize = v.toFixed(1) + "px"; const [a, b] = size2(); return a <= w + 1 && b <= h + 1; };
+      if (ok(size)) return size;
+      let lo = size * 0.1, hi = size;
+      for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
       ok(lo);
+      return lo;
     }
+    // how words arrive: [frames, shortest, longest]. Nothing grows or shrinks.
     const IN = {
-      rise: [{ opacity: 0, transform: "translateY(.42em)" }, { opacity: 1, transform: "none" }],
-      land: [{ opacity: 0, transform: "scale(1.32)" }, { opacity: 1, transform: "none" }],
-      side: [{ opacity: 0, transform: "translateX(-.5em)" }, { opacity: 1, transform: "none" }],
-      drop: [{ opacity: 0, transform: "translateY(-.35em)" }, { opacity: 1, transform: "none" }],
-      calm: [{ opacity: 0 }, { opacity: 1 }],
+      ink: [[{ opacity: 0 }, { opacity: 1 }], 160, 320],
+      still: [[{ opacity: 0, transform: "translateY(.16em)" }, { opacity: 1, transform: "none" }], 700, 1100],
+      drift: [[{ opacity: 0, transform: "translateX(-.4em)" }, { opacity: 1, transform: "none" }], 320, 560],
+      poster: [[{ clipPath: "inset(100% -20% -10% -20%)", transform: "translateY(.35em)" }, { clipPath: "inset(-20% -20% -20% -20%)", transform: "none" }], 130, 240],
+      echo: [[{ opacity: 0 }, { opacity: 1 }], 90, 160],
+      calm: [[{ opacity: 0 }, { opacity: 1 }], 160, 320],
     };
-    function bring(host, ws, t0, kind) {
-      const f = IN[calm.matches ? "calm" : kind];
+    function bring(host, ws, it, kind) {
+      const [f, a, b] = IN[calm.matches ? "calm" : kind], t0 = sc.t0;
       // no word timing: the whole line comes in at once, not a guess at each word
-      if (!ws) return host.querySelectorAll(".ph").forEach((p, i) => play(p, f, { delay: Math.min(i * 45, 180), duration: 420, easing: EASE }));
+      if (!ws) return host.querySelectorAll(".ph").forEach((p) => play(p, f, { delay: it.t - LEAD - t0, duration: b, easing: EASE }));
       for (const w of ws) {
         if (!w.s.isConnected) continue;
-        play(w.s, f, { delay: Math.max(0, w.t - t0 - 50), duration: Math.max(140, Math.min(420, w.d * 1.1)), easing: EASE });
-        // a held note keeps growing for as long as it's held
-        // (as far as the spaces around it allow)
-        const word = w.s.parentElement;
-        if (!calm.matches && w.d >= 900) play(word, [{ transform: "none" }, { transform: `scale(${(1 + Math.min(0.07, (0.09 * parseFloat(host.style.fontSize || 16)) / Math.max(1, word.offsetWidth))).toFixed(3)})` }], { delay: Math.max(0, w.t - t0 + 120), duration: w.d, easing: "ease-out" });
+        play(w.s, f, { delay: Math.max(0, w.t - t0 - 50), duration: Math.max(a, Math.min(b, w.d * 1.1)), easing: EASE });
       }
     }
+    // the outline filter (see .vd .o)
+    const svg = (n, o, ...kids) => { const x = document.createElementNS("http://www.w3.org/2000/svg", n); for (const k in o) x.setAttribute(k, o[k]); x.append(...kids); return x; };
+    root.append(svg("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, svg("filter", { id: "agl-line", x: "-30%", y: "-30%", width: "160%", height: "160%" },
+      svg("feMorphology", { in: "SourceAlpha", operator: "erode", radius: 1.2, result: "e" }), svg("feComposite", { in: "SourceGraphic", in2: "e", operator: "out" }))));
+    const put = (host, cls) => Object.assign(host.appendChild(document.createElement("div")), { className: cls });
+    const faces = () => (look === "poster" || look === "echo" ? "" : look === "still" ? " serif book" : " serif");
     // the cover and the names: before the first line, in long breaks, and when there is nothing to animate
     function card(t0, end, note = "") {
       const s = info(), key = (s?.uri || "") + t0 + note;
       const same = sc?.card === key && sc.timed === !!(items.length && synced); // lyrics came in while it was up: leave it
       if (!same) {
         clear();
-        scene("card", t0).card = key;
+        scene("card" + faces(), t0).card = key;
         const art = el.img.getAttribute("src"), sl = songLang((s?.title || "") + (s?.artist || ""));
         if (art) sc.el.appendChild(Object.assign(new Image(), { alt: "", src: art }));
         setWords(sc.el.appendChild(document.createElement("h2")), s ? shortTitle(s) : "Nothing playing", sl);
         setWords(sc.el.appendChild(document.createElement("p")), s?.artist || "", sl);
         if (note) sc.el.appendChild(Object.assign(document.createElement("small"), { textContent: note }));
-        [...sc.el.children].forEach((n, i) => play(n, IN[calm.matches ? "calm" : "rise"], { delay: 80 + i * 90, duration: 600, easing: EASE }));
+        [...sc.el.children].forEach((n, i) => play(n, IN[calm.matches ? "calm" : "still"][0], { delay: 80 + i * 90, duration: 700, easing: EASE }));
       }
       if (Number.isFinite(end)) play(sc.el, [{ opacity: 1 }, { opacity: 0 }], { delay: Math.max(0, end - t0 - LEAD - 380), duration: 380 });
     }
-    const HOW = { big: [0.19, "land"], tall: [0.078, "drop"], steps: [0.085, "side"], rows: [0.1, "rise"], echo: [0.082, "rise"], centre: [0.076, "rise"], low: [0.07, "rise"] };
-    function draw(k) {
-      clear();
-      const it = items[k], p = plan[k], t0 = it.t - LEAD, W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9), duet = !!built?.duet;
-      scene(p.how + (duet && p.how !== "two" ? " " + (it.vo || "v1") : ""), t0);
-      const body = sc.el.appendChild(document.createElement("div")), add = (cls) => Object.assign(body.appendChild(document.createElement("div")), { className: cls });
-      body.className = "vd-b";
-      let all = [];
-      if (p.how === "two") {
-        if (it.vo === "v2") body.classList.add("turn");
-        const a = add("va"), b = add("vb"), rows = [[a, drawAgain(a, it.text, it.raw, it)], [b, drawAgain(b, it.alts[0].text, it.alts[0].words, it)]];
-        for (const [h] of rows) fit(h, m * 0.062, W * 0.38, H * 0.6);
-        for (const [h, ws] of rows) { bring(h, ws, t0, "rise"); all.push(...(ws || [])); }
-      } else {
-        const h = add("vd-t"), ws = drawAgain(h, it.text, it.raw, it), tall = p.how === "tall";
-        fit(h, m * HOW[p.how][0] * (p.back ? 1.08 : 1), W * (tall ? 0.5 : duet && it.vo !== "both" ? 0.62 : 0.82), H * (tall ? 0.72 : p.how === "echo" ? 0.24 : 0.6));
-        if (p.how === "echo") for (const c of ["-", ""]) {
-          const g = body.appendChild(h.cloneNode(true));
-          g.className = "vd-t ghost";
-          g.setAttribute("aria-hidden", "true");
-          play(g, [{ opacity: 0, transform: "none" }, { opacity: 0.13, transform: `translateY(${c}104%)` }], { delay: 60, duration: Math.max(700, Math.min(1500, (it.end - it.t) * 0.6)), easing: EASE });
+    // [size of the page's type, what each line is: s small, o outline, i1-i3 how far it steps in]
+    const DRAW = {
+      ink: [0.086, [["s", "o i1", "s i2", "o"], ["o", "s i2", "o i1", "s"]]],
+      drift: [0.082, [["", "s i2", "o i1"], ["s i1", "", "o i2"], ["o", "i1", "s i3"]]],
+      still: [0.046, [["", ""]]],
+      poster: [0.2, [["", "o", "", ""], ["o", "", "", "o"]]],
+    };
+    function verse(p) {
+      const W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9), duet = !!built?.duet, its = p.at.map((i) => items[i]);
+      const cols = p.up, place = cols ? (/still|poster|echo/.test(look) || p.n % 3 === 2 ? " mid" : "") : look === "ink" ? [" left", " low", ""][p.n % 3] : look === "drift" ? [" left", "", " low"][p.n % 3] : "";
+      scene(look + faces() + (cols ? " cols" : "") + place, its[0].t - LEAD);
+      const body = put(sc.el, "vd-b"), maxW = W * 0.84, maxH = H * 0.74;
+      if (look === "echo") return wall(body, its[0], cols, m, W, H);
+      const [size, sets] = DRAW[look], set = sets[p.n % sets.length], lines = [];
+      if (cols) body.style.height = Math.round(maxH) + "px"; else body.style.maxWidth = Math.round(maxW) + "px";
+      its.forEach((it, i) => {
+        const h = put(body, `vd-l ${its.length === 1 ? "" : set[i]}${duet && it.vo === "v2" ? " r" : ""}`), ws = drawAgain(h, it.text, it.raw, it);
+        if (cols && [...it.text.trim()].length <= 5) h.classList.add("short");
+        lines.push([h, ws, it]);
+        if (it.bg0?.length) { const b = put(body, "vd-l bg"); lines.push([b, drawAgain(b, "", it.bg0, it), it]); }
+      });
+      if (look === "poster") {
+        // every line as long as the longest the block allows
+        body.style.fontSize = "100px";
+        if (!cols) for (const [h, , it] of lines) { // a long line takes two or three rows rather than going small
+          const rows = h.classList.contains("bg") ? 1 : Math.min(3, Math.round(weight(it.text) / 20));
+          if (rows > 1) { h.style.width = Math.max(h.offsetWidth / rows / 100 + 1.1, ...[...h.querySelectorAll(".wd")].map((x) => x.offsetWidth / 100)).toFixed(2) + "em"; h.style.whiteSpace = "normal"; }
         }
-        bring(h, ws, t0, HOW[p.how][1]);
-        all = ws || [];
-        if (it.bg0?.length) { const b = add("vd-s"), bw = drawAgain(b, "", it.bg0, it); bring(b, bw, t0, "rise"); all = all.concat(bw); }
+        const wide = (h) => { const r = [...h.querySelectorAll(".wd")].map((x) => x.getBoundingClientRect()); return cols ? h.offsetHeight : Math.max(...r.map((x) => x.right)) - Math.min(...r.map((x) => x.left)); };
+        const len = lines.map(([h]) => wide(h)), most = Math.max(...len);
+        lines.forEach(([h], i) => { if (!h.classList.contains("bg")) h.style.fontSize = Math.min(3.2, most / Math.max(1, len[i])).toFixed(3) + "em"; });
       }
-      // romanised or translated lines come along
-      for (const s of it.el?.querySelectorAll(".sub") || []) { const c = body.appendChild(s.cloneNode(true)); c.className = "vd-s"; play(c, IN.calm, { delay: 120, duration: 400 }); }
-      // a slow push in over the whole line, then out just before the next one
-      const long = Math.max(300, it.end - it.t), out = Math.min(240, long * 0.2), sung = all.length ? Math.max(...all.map((w) => w.t + w.d)) - t0 : 0;
-      sc.main = play(body, calm.matches ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: "scale(1)" }, { transform: "scale(1.035)" }], { duration: long });
-      play(sc.el, calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-2.2vh)" }], { delay: long - out, duration: out, easing: "ease-in" });
-      if (sung > long - out) sc.main.sung = sung; // sung right up to the next line
+      fit(body, m * size, maxW, maxH);
+      if (cols) { const r = lines.map(([h]) => h.getBoundingClientRect()); body.style.height = Math.ceil(Math.max(...r.map((x) => x.bottom)) - body.getBoundingClientRect().top) + "px"; }
+      for (const [h, ws, it] of lines) bring(h, ws, it, look);
+      if (look === "drift" && !calm.matches) sc.move = [body, cols ? "Y" : "X", 14];
+    }
+    // one line, and the same line in outline filling the screen, rows sliding past each other
+    function wall(body, it, cols, m, W, H) {
+      const long = weight(it.text) > 44 || (cols && /\s/.test(it.text.trim())), h = put(body, "vd-l"), ws = drawAgain(h, it.text, it.raw, it);
+      if (long) { h.style.whiteSpace = "normal"; h.style.textAlign = "center"; body.style[cols ? "maxHeight" : "maxWidth"] = Math.round((cols ? H : W) * 0.8) + "px"; }
+      const px = fit(body, m * 0.1, W * (cols && !long ? 1 : 0.86), H * (cols ? 0.8 : 0.5));
+      bring(h, ws, it, "echo");
+      if (long) return;
+      const step = px * 1.1, rows = Math.min(4, Math.ceil(((cols ? W : H) / 2 - step / 2) / step));
+      for (let r = 1; r <= rows; r++) for (const side of [-1, 1]) {
+        const g = sc.el.appendChild(h.cloneNode(true)), v = side * r * step, slide = (r % 2 ? 1 : -1) * px * 0.45, at = (x) => (cols ? `translate(${v}px,${x}px)` : `translate(${x}px,${v}px)`);
+        g.className = "vd-l o" + (r > 2 ? " far" : "");
+        g.style.cssText = `position:absolute;font-size:${px.toFixed(1)}px;${cols ? "writing-mode:vertical-rl;" : ""}`;
+        g.setAttribute("aria-hidden", "true");
+        g.querySelectorAll(".w").forEach((x) => (x.style.cssText = ""));
+        play(g, calm.matches ? [{ transform: at(0) }, { transform: at(0) }] : [{ transform: at(-slide) }, { transform: at(slide) }], { duration: Math.max(800, it.end - it.t) });
+        play(g, [{ opacity: 0 }, {}], { delay: 60 * r, duration: 260 });
+      }
+    }
+    function hero(p) {
+      const it = items[p.at[0]], W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9), cols = p.up;
+      scene("hero " + look + faces() + (cols ? " cols mid" : ""), it.t - LEAD);
+      const word = keyWord(it.text, langAt(it)), big = word && norm(word) !== norm(it.text) ? put(put(sc.el, "vd-big"), "") : null;
+      const body = put(sc.el, "vd-b"), h = put(body, "vd-l"), ws = drawAgain(h, it.text, it.raw, it);
+      body.style[cols ? "maxHeight" : "maxWidth"] = Math.round((cols ? H * 0.7 : W * 0.8)) + "px";
+      fit(body, m * (big ? 0.044 : 0.11), W * 0.8, H * 0.7);
+      bring(h, ws, it, look);
+      if (!big) return;
+      big.textContent = word;
+      if (langAt(it)) big.lang = langAt(it);
+      fit(big, H * 0.82, W * 0.94, H * 0.94);
+      // with the word itself when its time is known, otherwise with the line
+      let at = it.t, sofar = "";
+      for (const w of ws || []) { if (norm(sofar + w.text).includes(norm(word))) { at = w.t; break; } sofar += w.text; }
+      play(big, calm.matches ? IN.calm[0] : [{ clipPath: "inset(-10% 100% -10% -5%)" }, { clipPath: "inset(-10% -5% -10% -5%)" }], { delay: Math.max(0, at - sc.t0 - 60), duration: 620, easing: EASE });
+      if (!calm.matches) sc.move = [big, "X", 10];
+    }
+    function pair(p) {
+      const it = items[p.at[0]], W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9);
+      scene("two " + look + faces(), it.t - LEAD);
+      const body = put(sc.el, "vd-b" + (it.vo === "v2" ? " turn" : "")), a = put(body, "vd-l va"), b = put(body, "vd-l vb");
+      const rows = [[a, drawAgain(a, it.text, it.raw, it)], [b, drawAgain(b, it.alts[0].text, it.alts[0].words, it)]];
+      for (const [h, ws] of rows) { h.style.whiteSpace = "normal"; h.style.maxWidth = Math.round(W * 0.38) + "px"; fit(h, m * 0.06, W * 0.38, H * 0.6); bring(h, ws, it, look); }
+    }
+    function draw(p) {
+      clear();
+      (p.kind === "two" ? pair : p.kind === "hero" ? hero : verse)(p);
+      // (the song's last line is followed by the closing card before its own end)
+      const k = p.at.at(-1), last = items[k], end = Math.min(last.end, items[k + 1]?.t ?? Infinity), long = Math.max(300, end - LEAD - sc.t0), out = Math.min(280, (end - last.t) * 0.2);
+      if (sc.move) { const [n, axis, px] = sc.move; play(n, [{ transform: `translate${axis}(-${px}px)` }, { transform: `translate${axis}(${px}px)` }], { duration: long }); }
+      // romanised or translated lines come along, one line at a time
+      for (const i of p.at) [...(items[i].el?.querySelectorAll(".sub") || [])].forEach((s) => {
+        const c = sc.el.appendChild(s.cloneNode(true)), d = Math.max(300, items[i].end - items[i].t);
+        c.className = "vd-s";
+        play(c, [{ opacity: 0 }, { opacity: 0.85, offset: Math.min(0.2, 200 / d) }, { opacity: 0.85, offset: 1 - Math.min(0.2, 160 / d) }, { opacity: 0 }], { delay: items[i].t - LEAD - sc.t0, duration: d });
+      });
+      // the page clears as one, just before the next
+      play(sc.el, [{ opacity: 1 }, { opacity: 0 }], { delay: long - out, duration: out, easing: "ease-in" });
+      sc.page = p;
     }
     function show(k) {
       const c = built?.uri === info()?.uri ? built?.c : null;
       if (!items.length || !synced) return card(0, Infinity, c?.instrumental ? "Instrumental" : items.some((x) => x.text) ? "These lyrics have no timing, so they can't be animated" : "");
       if (k <= 0 && !items[k]?.text) return card(0, items.find((x) => x.text)?.t ?? Infinity);
       if (!items[k].text) return card(items[k].t - LEAD, items[k + 1]?.text ? items[k].end : Infinity);
-      draw(k);
+      if (sc?.page !== pageOf[k]) draw(pageOf[k]);
+    }
+    // the typefaces this song needs; drawn again once they are here, since sizes depend on them
+    function faceLoad() {
+      if (!faces()) return;
+      const by = {}, mine = of;
+      for (const it of items) if (it.text) { const lg = VFONT[langAt(it)] ? langAt(it) : "latin"; by[lg] = (by[lg] || "") + it.text; if (lg !== "latin") by.latin ||= "a"; }
+      if (look === "still" && by.ja) ensureFont("v-mincho");
+      const jobs = Object.entries(by).map(async ([lg, text]) => {
+        const [key, fam] = VFONT[lg];
+        ensureFont(key);
+        const link = document.querySelector(`link[data-agl-font="${key}"]`);
+        if (link && !link.sheet) await new Promise((r) => { link.addEventListener("load", r, { once: true }); link.addEventListener("error", r, { once: true }); });
+        const chars = [...new Set(text)].join("");
+        await Promise.all([500, 900].map((w) => document.fonts.load(`${w} 60px ${fam}`, chars)));
+      });
+      timeout(Promise.all(jobs), 8000).then(() => { if (of === mine && page === "video" && sc?.page) { sc.page = null; cur = -9; } }, () => {});
     }
     function frame(now) {
-      if (of !== items) { of = items; plan = planFor(items); cur = -9; }
+      if (of !== items || from !== lastDesign) {
+        const was = look, fresh = of !== items;
+        of = items; from = lastDesign;
+        look = lookFor(items);
+        if (fresh || was !== look) { planFor(items); cur = -9; if (sc) sc.page = null; faceLoad(); }
+      }
       const k = items.length && synced ? lineAt(now) : -1;
       if (k !== cur) { const was = cur; cur = k; if (!(was === -1 && k === 0 && !items[0].text)) show(k); }
       if (!sc?.timed) return;
@@ -3143,7 +3357,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
         if (!on) { if (a.playState === "running") a.pause(); } else if (a.playState === "paused" && at < end) a.play();
       }
     }
-    return { frame, reset() { cur = -9; if (sc) sc.card = null; }, stop() { clear(); cur = -9; } };
+    return { frame, reset() { cur = -9; if (sc) sc.card = sc.page = null; }, stop() { clear(); cur = -9; }, get look() { return look; }, set look(v) { look = v; planFor(items); cur = -9; if (sc) sc.page = null; faceLoad(); }, get pages() { return pages; } };
   })();
 
   /* ================= lyric cards ================= */
@@ -3702,7 +3916,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     if (page === "stats") return; // the stats page never hides its controls
     idleT = setTimeout(() => {
       if (!open || page === "stats" || !el.card.hidden) return;
-      if (root.querySelector(".agl-fixw.open,.agl-q:hover,.agl-cv:hover,.agl-up:hover,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
+      if (root.querySelector(".agl-fixw.open,.agl-q:hover,.agl-cv:hover,.agl-up:hover,.agl-from:hover,.agl-top:hover,.agl-win:hover,.agl-foot:hover,.agl-ctrl:hover")) return wake(); // not while you're on a button
       // how far down the cover and names move to be centred once the controls are gone
       const art = root.querySelector(".agl-art"), last = el.album.textContent ? el.album : el.artist;
       if (art && last) {
@@ -3727,6 +3941,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     pill.classList.add("on");
   }
   document.fonts?.addEventListener?.("loadingdone", () => { if (open) placePill(); });
+  addEventListener("resize", () => { if (open) placePill(); }); // the tabs are narrower in a narrow window
   // the small cover in the player bar: the big one grows out of it, and goes back into it
   const barCover = () => {
     for (const n of document.querySelectorAll('[data-testid="now-playing-widget"] img,[data-testid="CoverSlotCollapsed__container"] img,ytmusic-player-bar img')) {
@@ -3815,6 +4030,34 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     })().catch(() => {}).finally(() => { naming = 0; if (named.size > 400) named.clear(); drawQueue(); });
   }
   const pickCover = (src) => (src || []).slice().sort((a, b) => Math.abs((a.width || 300) - 200) - Math.abs((b.width || 300) - 200))[0]?.url || "";
+  // the playlist, album or artist this song is playing from: { kind, name, uri }
+  const listNames = new Map();
+  function playingFrom() {
+    const t = info();
+    if (!t) return null;
+    const album = { kind: "Album", ...albumOf(t) };
+    if (S.playingFrom) return S.playingFrom() || album;
+    const c = S.Player.data?.context, uri = c?.uri || S.Player.data?.context_uri || "", p = uri.split(":"), type = p[1] === "user" ? p[3] : p[1];
+    const said = c?.metadata?.context_description || listNames.get(uri) || "";
+    if (type === "collection") return { kind: "Playlist", name: p[2] === "your-episodes" ? "Your Episodes" : said || "Liked Songs", uri };
+    if (type === "album") return { kind: "Album", name: said || t.album, uri };
+    if (type === "artist") return { kind: "Artist", name: said || t.artists.find((a) => a.uri === uri)?.name || t.artist, uri };
+    if (type === "show") return { kind: "Podcast", name: said || t.album, uri };
+    if (type === "playlist" && !said && !listNames.has(uri)) { // Spotify doesn't always say the name: ask once
+      listNames.set(uri, "");
+      Promise.resolve().then(() => S.Platform.PlaylistAPI.getMetadata(uri)).then((m) => { listNames.set(uri, m?.name || ""); showFrom(); }).catch(() => {});
+    }
+    return said ? { kind: type === "playlist" ? "Playlist" : "Playing from", name: said, uri } : album;
+  }
+  let fromKey = "";
+  function showFrom() {
+    const f = playingFrom(), on = !!f?.name && page === "lyrics", key = on ? f.kind + f.name + f.uri : "";
+    if (key === fromKey) return;
+    fromKey = key;
+    el.from.classList.toggle("on", on);
+    el.from.querySelector("small").textContent = on ? f.kind : "";
+    setLinks(el.from.querySelector("b"), on ? [f] : [], on ? songLang(f.name) : "en");
+  }
   let qKey = "", qAt = 0, qItems = [];
   function drawQueue() {
     if (!open || view !== "queue") return;
@@ -3826,8 +4069,8 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     qKey = key; qItems = list;
     const at = list.findIndex((x) => x.now), left = list.length - at - 1;
     const h = el.q.querySelector("h2");
-    h.textContent = r?.from || "Queue";
-    setLang(h, h.textContent);
+    const src = r?.from && playingFrom();
+    setLinks(h, [{ name: r?.from || "Queue", uri: src && src.name === r.from ? src.uri : "" }], songLang(r?.from || "Queue"));
     el.q.querySelector("p").textContent = !list.length ? "" : left ? `${left} song${left === 1 ? "" : "s"} to come` : "This is the last song";
     el.ql.replaceChildren(...list.map((x, i) => {
       const b = document.createElement("button"), sl = songLang(x.title + x.artist);
@@ -3862,8 +4105,11 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
   let upNext = null, upKey = "";
   function checkNext() {
     if (view === "queue" && performance.now() - qAt > 1500) drawQueue();
+    showFrom();
+    const t = info();
+    if (t && t.uri === shownUri && pagesOf(t) !== shownPages) drawNames(t); // YouTube Music says where the names lead a moment later
     const dur = S.Player.getDuration() || 0, left = dur - position();
-    let show = open && page !== "stats" && view === "lyrics" && el.card.hidden && dur > 60000 && left > 600 && left < UP_FOR;
+    let show = open && page !== "stats" && (view === "lyrics" || (view === "credits" && document.fullscreenElement === root)) && el.card.hidden && dur > 60000 && left > 600 && left < UP_FOR;
     if (show) {
       const r = queueNow(), i = r && !r.once ? r.items.findIndex((x) => x.now) : -1, n = i >= 0 ? r.items.slice(i + 1).find((x) => x.title) : null;
       if (n && n.key + n.title !== upKey) {
@@ -4162,7 +4408,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     H.hero.classList.toggle("ah-idle", !t);
     if (H.img.getAttribute("src") !== (t?.img || "")) H.img.src = t?.img || "";
     setWords(H.title, t ? shortTitle(t) : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
-    H.artist.textContent = t ? t.artist : "Pick something below.";
+    setLinks(H.artist, t ? artistsOf(t) : [{ name: "Pick something below." }], t ? songLang(t.title + t.artist) : "en");
     H.pp.innerHTML = S.Player.isPlaying() ? ic.pause : ic.play;
     homeLine = null;
     H.lyric.textContent = "";
@@ -4197,6 +4443,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
   const feedEl = document.createElement("div");
   feedEl.id = "agl-feed";
   let feed = null, feedAt = 0, feedBusy = false, feedFail = 0;
+  try { feed = JSON.parse(ls.get("agl:feed") || "null"); } catch {} // last time's Home, until the new one is here
   function feedItem(it) {
     const w = it?.content?.data || it?.data;
     const uri = it?.uri || w?.uri;
@@ -4233,12 +4480,17 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     const def = S.GraphQL?.Definitions?.home;
     if (!def || !S.GraphQL?.Request) { feedFail++; feedNote({ step: "no-definition", hasDefs: !!S.GraphQL?.Definitions, hasReq: !!S.GraphQL?.Request }); return; }
     feedBusy = true;
-    let note = null;
+    let note = null, same = false;
     for (const vars of feedVars()) {
       try {
         const r = await S.GraphQL.Request(def, vars);
         const out = feedParse(r);
-        if (out.length) { feed = out; feedAt = Date.now(); feedFail = 0; note = null; break; }
+        if (out.length) {
+          same = JSON.stringify(out) === JSON.stringify(feed);
+          feed = out; feedAt = Date.now(); feedFail = 0; note = null;
+          ls.set("agl:feed", JSON.stringify(out));
+          break;
+        }
         const sec0 = r?.data?.home?.sectionContainer?.sections?.items?.[0];
         const it0 = sec0?.sectionItems?.items?.[0];
         note = { step: "empty", keys: Object.keys(r || {}), err: String(r?.errors?.[0]?.message || "").slice(0, 200), homeKeys: Object.keys(r?.data?.home || {}), nSec: r?.data?.home?.sectionContainer?.sections?.items?.length, sec0: sec0 && { keys: Object.keys(sec0), data: Object.keys(sec0.data || {}), type: sec0.data?.__typename, items: sec0.sectionItems?.items?.length }, it0: it0 && { keys: Object.keys(it0), content: Object.keys(it0.content || {}), data: Object.keys(it0.content?.data || {}).slice(0, 12) } };
@@ -4247,7 +4499,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     if (note) { feedFail++; feedNote(note); fault("home", note.step || "no sections"); }
     else feedNote({ step: "ok", sections: feed.length });
     feedBusy = false;
-    feedRender();
+    if (!same) feedRender();
   }
   const playBtn = (uri) => `<span class="af-go" role="button" tabindex="-1" data-play="${esc(uri)}" title="Play">${ic.play}</span>`;
   function feedRender() {
@@ -4737,7 +4989,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
       const shown = k === "other" && !credOpenOther ? xs.slice(0, 5) : xs;
       html += `<div class="ac-row"><div class="ac-role"><b>${esc(labels[k])}</b>${lang !== "en" || labels[k] !== ROLE_EN[k] ? `<span>${esc(ROLE_EN[k])}</span>` : ""}</div><div class="ac-names">${shown.map((x) => nameHtml(x, k)).join("")}${shown.length < xs.length ? `<button class="ac-more" data-more="1">Show ${xs.length - shown.length} more</button>` : ""}</div></div>`;
     }
-    if (g.perf.length) C.artist.textContent = g.perf.map((x) => x.nat || x.name).join(", ");
+    if (g.perf.length) setLinks(C.artist, g.perf.map((x) => ({ name: x.nat || x.name, uri: x.uri || (g.perf.length === 1 ? artistsOf(d.t)[0].uri : "") })), d.nameLang);
     C.body.innerHTML = html || `<div class="ac-empty">Nobody has listed the credits for this song yet.</div>`;
     const via = S.credits ? (d.list.length ? ["YouTube Music"] : []) : ["Spotify"];
     if (d.lyr.length) via.push("the lyrics");
@@ -4767,8 +5019,8 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     credUri = t?.uri || "";
     C.cover.src = t?.img || "";
     setWords(C.title, t ? shortTitle(t) : "Nothing playing", t ? songLang(t.title + t.artist) : "en");
-    C.artist.textContent = t ? t.artist : "";
-    C.album.textContent = t?.album && !sameName(t.album, t.title) ? t.album : "";
+    setLinks(C.artist, t ? artistsOf(t) : [], t ? songLang(t.title + t.artist) : "en");
+    setLinks(C.album, t?.album && !sameName(t.album, t.title) ? [albumOf(t)] : [], t ? songLang(t.album) : "en");
     C.foot.textContent = "";
     C.world.textContent = "";
     credData = null;
@@ -4808,7 +5060,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
   credEl.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { credOpenOther = true; credRender(); return; }
     const g = e.target.closest("[data-go]");
-    if (g) go(g.dataset.go);
+    if (g) openPage(g.dataset.go);
   });
   /* ================= the same frame, Library and shortcuts as in the Spotify version ================= */
   // The library comes from YouTube Music's own page (bridge.js asks it), so it needs no sign-in of its own.
@@ -5177,12 +5429,15 @@ html.ay-cred ${PAGE} #side-panel>*:not(#agl-cred){visibility:hidden !important}
       const t = on ? info() : null;
       el.classList.toggle("on", !!t);
       if (t) {
-        const title = shortTitle(t), key = title + "\n" + t.artist + "\n" + t.album;
+        const title = shortTitle(t), key = [title, t.artist, t.album, pagesOf(t)].join("\n");
         if (key !== shown) {
           shown = key;
           const sl = songLang(title + t.artist);
           setWords(h, title, sl);
-          p.textContent = t.artist + (t.album && !sameName(t.album, title) && !sameName(t.album, t.title) ? " · " + t.album : "");
+          const who = document.createElement("span"), album = document.createElement("span");
+          setLinks(who, artistsOf(t), sl);
+          p.replaceChildren(who);
+          if (t.album && !sameName(t.album, title) && !sameName(t.album, t.title)) { setLinks(album, [albumOf(t)], sl); p.append(" · ", album); }
           setLang(p, p.textContent, sl);
         }
       }
@@ -5196,6 +5451,7 @@ html.ay-cred ${PAGE} #side-panel>*:not(#agl-cred){visibility:hidden !important}
       } else if (credEl.parentNode === side) { credEl.remove(); credShown = false; }
     }
     setInterval(() => { if (!document.hidden) place(); }, 400);
+    new MutationObserver(() => { if (!el.isConnected && document.querySelector("ytmusic-player-page #main-panel")) place(); }).observe(document.body, { childList: true, subtree: true });
     place();
   })();
 
@@ -5269,7 +5525,7 @@ html.agl-home #agl-yhero{display:block}
         if (rec.uri !== last?.uri || rec.img !== last?.img) { last = rec; ls.set("agl:yt:last", JSON.stringify(rec)); }
       }
       const title = now ? shortTitle(now) : t?.title;
-      const key = t ? [!!now, t.uri, title, t.artist, t.img].join("\n") : "none";
+      const key = t ? [!!now, t.uri, title, t.artist, t.img, now && pagesOf(now)].join("\n") : "none";
       if (key !== shown) {
         shown = key; line = null; playing = null;
         ui.card.hidden = !t;
@@ -5279,8 +5535,7 @@ html.agl-home #agl-yhero{display:block}
           ui.kick.textContent = now ? "Now playing" : "Last played";
           const sl = songLang(title + t.artist);
           setWords(ui.title, title, sl);
-          ui.artist.textContent = t.artist;
-          setLang(ui.artist, t.artist, sl);
+          setLinks(ui.artist, now ? artistsOf(now) : [{ name: t.artist }], sl);
           ui.lyric.textContent = "";
         }
       }
@@ -5311,14 +5566,16 @@ html.agl-home #agl-yhero{display:block}
         clearInterval(timer);
         if (here) timer = setInterval(tick, 250);
       }
-      if (!here) return;
+      if (!here) { document.documentElement.classList.remove("agl-wait"); return; }
       const h = new Date().getHours(), g = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
       if (ui.greet.textContent !== g) ui.greet.textContent = g;
       const host = document.querySelector("ytmusic-browse-response#browse-page #content-wrapper");
-      if (host && host.firstElementChild !== el) { host.prepend(el); update(); }
+      if (host && host.firstElementChild !== el) { host.prepend(el); update(); document.documentElement.classList.remove("agl-wait"); }
     }
     place();
     setInterval(place, 400);
+    // before the next frame is drawn, so the page never shows without the card
+    new MutationObserver(() => { if (location.pathname === "/" && (!on || !el.isConnected)) place(); }).observe(document.body, { childList: true, subtree: true });
     ["yt-navigate-finish", "yt-page-data-updated"].forEach((n) => document.addEventListener(n, place));
     window.addEventListener("popstate", place);
     el.addEventListener("click", (e) => {

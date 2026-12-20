@@ -142,12 +142,15 @@ html.ay-cred ${PAGE} #side-panel>*:not(#agl-cred){visibility:hidden !important}
       const t = on ? info() : null;
       el.classList.toggle("on", !!t);
       if (t) {
-        const title = shortTitle(t), key = title + "\n" + t.artist + "\n" + t.album;
+        const title = shortTitle(t), key = [title, t.artist, t.album, pagesOf(t)].join("\n");
         if (key !== shown) {
           shown = key;
           const sl = songLang(title + t.artist);
           setWords(h, title, sl);
-          p.textContent = t.artist + (t.album && !sameName(t.album, title) && !sameName(t.album, t.title) ? " · " + t.album : "");
+          const who = document.createElement("span"), album = document.createElement("span");
+          setLinks(who, artistsOf(t), sl);
+          p.replaceChildren(who);
+          if (t.album && !sameName(t.album, title) && !sameName(t.album, t.title)) { setLinks(album, [albumOf(t)], sl); p.append(" · ", album); }
           setLang(p, p.textContent, sl);
         }
       }
@@ -161,6 +164,7 @@ html.ay-cred ${PAGE} #side-panel>*:not(#agl-cred){visibility:hidden !important}
       } else if (credEl.parentNode === side) { credEl.remove(); credShown = false; }
     }
     setInterval(() => { if (!document.hidden) place(); }, 400);
+    new MutationObserver(() => { if (!el.isConnected && document.querySelector("ytmusic-player-page #main-panel")) place(); }).observe(document.body, { childList: true, subtree: true });
     place();
   })();
 

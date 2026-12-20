@@ -40,29 +40,12 @@ To update, replace the files in that folder and open YouTube Music again. Coming
 
 More detail: [HOW TO INSTALL.txt](../afterglow-ytm/HOW%20TO%20INSTALL.txt).
 
-## YouTube Music Desktop (ytmdesktop 2)
-
-Download `Afterglow-for-ytmdesktop.zip` from [Releases](../../../releases/latest), unzip it and run `Afterglow.exe`. It isn't signed, so Windows may ask you to confirm (**More info > Run anyway**).
-
-Or run it from this repository with [Node.js](https://nodejs.org) installed:
-
-```powershell
-cd afterglow-ytmd
-npm install
-npm start
-```
-
-`npm run package` makes a folder with `Afterglow.exe` that runs without Node.js.
-
-ytmdesktop must allow Afterglow once. Follow [HOW TO SET UP.txt](../afterglow-ytmd/HOW%20TO%20SET%20UP.txt), especially the step about switching companion authorization off again.
-
 ## Development
 
-`afterglow-lyrics.js` is the source for all three versions. The two `content.js` files are generated from it, so don't edit them by hand:
+`afterglow-lyrics.js` is the source for both versions. `afterglow-ytm/content.js` is generated from it, so don't edit it by hand:
 
 ```powershell
-python build-ytm.py ext
-python build-ytm.py app
+python build-ytm.py
 ```
 
-Each must print `built …`. Anything else means the old file was left in place. GitHub repeats this check on every push (`.github/workflows/check.yml`).
+It must print `built …`. Anything else means the old file was left in place. GitHub repeats this check on every push (`.github/workflows/check.yml`).

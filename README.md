@@ -58,8 +58,6 @@ Stats with a cover collage, lyric cards to share, a tidier library, romanisation
 
 **YouTube Music** in Chrome or Edge: load the folder as an extension. [Steps](docs/install.md#youtube-music-in-chrome-or-edge)
 
-**[ytmdesktop](https://github.com/ytmdesktop/ytmdesktop)**: unzip and open Afterglow. [Steps](docs/install.md#youtube-music-desktop-ytmdesktop-2)
-
 Then press `Alt+L`. If something looks wrong, press **Fix** first, then [tell us](../../issues/new/choose).
 
 &nbsp;
@@ -68,4 +66,4 @@ Then press `Alt+L`. If something looks wrong, press **Fix** first, then [tell us
 
 <sub>[MIT](LICENSE) ・ [Changelog](CHANGELOG.md) ・ [Third-party work](THIRD-PARTY.md) ・ [Change the code](docs/install.md#development)</sub>
 
-<sub>Unofficial: not affiliated with Spotify, YouTube, Google, Spicetify, ytmdesktop or any lyrics service. Lyrics and album covers belong to their owners. The pictures show さよならはエモーション by サカナクション with demo lines and a demo cover, not the song's own.</sub>
+<sub>Unofficial: not affiliated with Spotify, YouTube, Google, Spicetify or any lyrics service. Lyrics and album covers belong to their owners. The pictures show さよならはエモーション by サカナクション with demo lines and a demo cover, not the song's own.</sub>

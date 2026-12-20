@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 (2026-12-20)
+
+- Start-up: Afterglow's Home and colours show at once, instead of the original layout first.
+- Lyric video: redrawn, without the zooms. Five looks, chosen by how fast the song is sung and by its cover. Lines build up and clear together, a chorus stands alone with one huge outlined word, and Chinese and Japanese run in columns from the right.
+- Background: the album's colours flow like ink in water.
+- Artist, album and playlist names open their pages.
+- Full screen: what you are playing from is at the top left, the next song at the top right.
+- Small windows: the tabs no longer sit under the window buttons, and buttons no longer break words.
+- Problem reports hide a whole Windows name, also when it has a space in it.
+- The window for ytmdesktop is no longer part of Afterglow. The browser extension and the Spotify version stay.
+
 ## 1.2.0 (2026-12-20)
 
 - Queue: a new tab on the lyrics page with the songs to come, beside the cover. Click one to play it. Also `Alt+Q`.

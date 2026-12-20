@@ -68,7 +68,7 @@ html.agl-home #agl-yhero{display:block}
         if (rec.uri !== last?.uri || rec.img !== last?.img) { last = rec; ls.set("agl:yt:last", JSON.stringify(rec)); }
       }
       const title = now ? shortTitle(now) : t?.title;
-      const key = t ? [!!now, t.uri, title, t.artist, t.img].join("\n") : "none";
+      const key = t ? [!!now, t.uri, title, t.artist, t.img, now && pagesOf(now)].join("\n") : "none";
       if (key !== shown) {
         shown = key; line = null; playing = null;
         ui.card.hidden = !t;
@@ -78,8 +78,7 @@ html.agl-home #agl-yhero{display:block}
           ui.kick.textContent = now ? "Now playing" : "Last played";
           const sl = songLang(title + t.artist);
           setWords(ui.title, title, sl);
-          ui.artist.textContent = t.artist;
-          setLang(ui.artist, t.artist, sl);
+          setLinks(ui.artist, now ? artistsOf(now) : [{ name: t.artist }], sl);
           ui.lyric.textContent = "";
         }
       }
@@ -110,14 +109,16 @@ html.agl-home #agl-yhero{display:block}
         clearInterval(timer);
         if (here) timer = setInterval(tick, 250);
       }
-      if (!here) return;
+      if (!here) { document.documentElement.classList.remove("agl-wait"); return; }
       const h = new Date().getHours(), g = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
       if (ui.greet.textContent !== g) ui.greet.textContent = g;
       const host = document.querySelector("ytmusic-browse-response#browse-page #content-wrapper");
-      if (host && host.firstElementChild !== el) { host.prepend(el); update(); }
+      if (host && host.firstElementChild !== el) { host.prepend(el); update(); document.documentElement.classList.remove("agl-wait"); }
     }
     place();
     setInterval(place, 400);
+    // before the next frame is drawn, so the page never shows without the card
+    new MutationObserver(() => { if (location.pathname === "/" && (!on || !el.isConnected)) place(); }).observe(document.body, { childList: true, subtree: true });
     ["yt-navigate-finish", "yt-page-data-updated"].forEach((n) => document.addEventListener(n, place));
     window.addEventListener("popstate", place);
     el.addEventListener("click", (e) => {

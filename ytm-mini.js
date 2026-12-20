@@ -2,7 +2,7 @@
   // A web page's own small window always gets a bar with the site's address. The browser's video window doesn't, so here
   // the mini lyrics are a live picture: the cover, the line being sung and the one after it, drawn as frames of a video.
   // The browser adds its own buttons when you point at it (previous, pause, next, back to the tab, close).
-  const canDesk = !!document.pictureInPictureEnabled && "MediaStreamTrackGenerator" in window && !S.noDesk;
+  const canDesk = !!document.pictureInPictureEnabled && "MediaStreamTrackGenerator" in window;
   const Desk = (() => {
     const W = 368, H = 160, ART = H, X = 128, ROOM = W - X - 18, UN = 0.42; // browsers don't make this window lower than about 160
     let cv = null, cx = null, out = null, video = null, box = null, timer = 0, k = 0;

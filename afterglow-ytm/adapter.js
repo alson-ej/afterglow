@@ -63,7 +63,7 @@
     const { title, artist } = tidy(d);
     const dur = v && Number.isFinite(v.duration) ? Math.round(v.duration * 1000) : 0;
     const img = String(d.art || "").replace(/=w\d+-h\d+/, "=w1200-h1200").replace(/\/(hq|mq|sd)?default\.jpg/, "/maxresdefault.jpg");
-    return (last = { uri: "ytm:" + d.id, id: d.id, isVideo: !!d.type && d.type !== "MUSIC_VIDEO_TYPE_ATV", title, artist, artistUri: "", album: d.album || "", albumUri: "", dur, img, type: d.type });
+    return (last = { uri: "ytm:" + d.id, id: d.id, isVideo: !!d.type && d.type !== "MUSIC_VIDEO_TYPE_ATV", title, artist, artistUri: "", album: d.album || "", albumUri: "", dur, img, type: d.type, artists: (d.pages?.artists || []).map((a) => ({ name: tidyArtist(a.name), uri: "ytmc:" + a.id })), albumPage: d.pages?.album ? "ytmb:" + d.pages.album : "", list: d.list || "", from: d.from || "" });
   }
 
   // YouTube Music's bar often has both names, "マッチとピーナッツ - Match to Peanut", where the player only gives the English one
@@ -184,6 +184,15 @@
   }
   const playQueue = (i) => cmd("queue-play", i);
 
+  /* ---------- pages ---------- */
+  const openPage = (uri) => cmd("open", uri.slice(5));
+  function playingFrom() { // an album plays from a list of its own (OLAK…); a mix (RD…) has no page
+    const t = info();
+    if (!t?.from) return null;
+    const album = /^OLAK/.test(t.list), has = /^(PL|RDCLAK|LM$|VL)/.test(t.list);
+    return { kind: album ? "Album" : has ? "Playlist" : "Playing from", name: t.from, uri: album && t.albumPage ? t.albumPage : album || has ? "ytml:VL" + t.list.replace(/^VL/, "") : "" };
+  }
+
   /* ---------- buttons in YouTube Music's own bars ---------- */
   const btnCss = document.createElement("style");
   btnCss.textContent = `
@@ -204,7 +213,7 @@
   }
   // YouTube Music rebuilds parts of its page; put our buttons back whenever they go missing.
   const keepers = [];
-  setInterval(() => keepers.forEach((k) => k()), 1500);
+  setInterval(() => keepers.forEach((k) => k()), 400);
   class PlaybarButton {
     constructor(label, icon, onClick) { this.el = makeBtn(label, icon, onClick); }
     set active(v) { this.el.classList.toggle("on", !!v); }
@@ -230,7 +239,7 @@
     constructor(label, icon, onClick) { this.el = makeBtn(label, icon, onClick); navBox.appendChild(this.el); keepers[keepers.length - 1]?.(); keepers.forEach((k) => k()); }
   }
 
-  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, ownTitle, credits, world, queue, playQueue, ytTitles: true, playingList: () => playing, hostName: "YouTube Music (browser extension)",
+  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, ownTitle, credits, world, queue, playQueue, openPage, playingFrom, ytTitles: true, playingList: () => playing, hostName: "YouTube Music (browser extension)",
     saveReport: async (name, text) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));

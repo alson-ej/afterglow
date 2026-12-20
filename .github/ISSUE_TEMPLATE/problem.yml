@@ -8,7 +8,6 @@ body:
       options:
         - Spotify
         - YouTube Music in Chrome or Edge
-        - YouTube Music Desktop (ytmdesktop)
     validations:
       required: true
   - type: input

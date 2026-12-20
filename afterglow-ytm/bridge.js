@@ -81,6 +81,25 @@
     if (b) return b.click();
     document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint: x.navigationEndpoint } }));
   }
+  // the pages of the song's artists and album, and the name of the list it plays from
+  let linksOf = "", links = { artists: [], album: "" };
+  function pages(vid) {
+    if (linksOf === vid) return links;
+    const st = queueState()?.st, song = (y) => y?.playlistPanelVideoRenderer, same = [];
+    for (const x of [...(st?.items || []), ...(st?.automixItems || [])]) {
+      const w = x?.playlistPanelVideoWrapperRenderer; // the song and its video can be two versions of one row
+      same.push(...(w ? [song(w.primaryRenderer), ...(w.counterpart || []).map((c) => song(c.counterpartRenderer))] : [song(x)]));
+    }
+    const x = same.find((y) => y?.videoId === vid), r = { artists: [], album: "" };
+    if (!x) return r;
+    for (const run of x.longBylineText?.runs || []) {
+      const id = run.navigationEndpoint?.browseEndpoint?.browseId || "";
+      if (/^UC/.test(id)) r.artists.push({ name: run.text, id }); else if (/^MPRE/.test(id)) r.album = id; else continue;
+      if (!ends.has(id)) ends.set(id, { open: run.navigationEndpoint });
+    }
+    linksOf = vid;
+    return (links = r);
+  }
   document.addEventListener("agl-q", () => {
     let r = {};
     try {
@@ -105,6 +124,7 @@
         ad: !!p?.classList?.contains("ad-showing"),
         list: p?.getPlaylistId?.() || d.list || "",
       };
+      try { Object.assign(r, { pages: pages(r.id), from: words(queueState()?.st.header?.subtitle) }); } catch {}
     } catch {}
     document.dispatchEvent(new CustomEvent("agl-a", { detail: JSON.stringify(r) }));
   });
@@ -118,6 +138,10 @@
       if (name === "library") return void library();
       if (name === "queue") return void document.dispatchEvent(new CustomEvent("agl-queue", { detail: JSON.stringify(queue()) }));
       if (name === "queue-play") return void playFromQueue(arg);
+      if (name === "open" && /^VLOLAK/.test(arg) && !ends.has(arg)) { // an album known only by its track list: its tracks name the album's own page
+        const go = (id) => { ends.set(arg, { open: { browseEndpoint: { browseId: id } } }); document.dispatchEvent(new CustomEvent("agl-cmd", { detail: JSON.stringify({ name, arg }) })); };
+        return void document.querySelector("ytmusic-app").networkManager.fetch("/browse", { browseId: arg }).then((r) => go(/"(MPREb_[\w-]+)"/.exec(JSON.stringify(r))?.[1] || arg), () => go(arg));
+      }
       if (name === "open" || name === "playlist") {
         const known = ends.get(arg), endpoint = (name === "playlist" && known?.play) || known?.open || { browseEndpoint: { browseId: arg } };
         document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));

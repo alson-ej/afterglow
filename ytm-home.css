@@ -1,5 +1,4 @@
-/* Afterglow Home for YouTube Music. Shared by the browser extension and the ytmdesktop theme file:
-   build-ytm.py puts it into both. $HOME is the home page, $B any page with shelves. */
+/* Afterglow Home for YouTube Music. build-ytm.py puts it into the extension. $HOME is the home page, $B any page with shelves. */
 $HOME{--ytmusic-content-width:min(1480px,calc(100% - clamp(40px,7vw,112px)))}
 $HOME>#background{display:none !important}
 $HOME>.background-gradient{background:none !important}
