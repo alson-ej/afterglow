@@ -49,7 +49,8 @@ A small window that stays on top of other programs, with the cover, the line bei
 ## Only in the YouTube Music versions
 
 - YouTube Music (or ytmdesktop) itself takes on the album colours.
-- **Home**: a large card for the song that is playing (with the line being sung and controls in the browser version), mood chips, song tiles and evenly spaced rows. YouTube Music's own recommendations and menus stay. In ytmdesktop the card only shows the song, because ytmdesktop takes a style file and no buttons.
+- **Library** (browser version, signed in): the side bar shows your playlists, albums, artists and podcasts with their covers. Point at one to play it, click it to open it. The plus makes a new playlist. Signed out, YouTube Music's own list stays.
+- **Home**: a large card for the song that is playing (with the line being sung and controls in the browser version), shortcuts to your library, mood chips, song tiles and evenly spaced rows. YouTube Music's own recommendations and menus stay. In ytmdesktop the card only shows the song, because ytmdesktop takes a style file and no buttons.
 - ytmdesktop version: global shortcuts, and import of your history from Google Takeout.
 
 ## Shortcuts

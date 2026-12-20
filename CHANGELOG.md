@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 (2026-12-20)
+
+- YouTube Music in Chrome and Edge: the same look as Spotify. The side bar is a Library with covers, search and tabs, Home has shortcuts to your playlists, and everything sits on rounded panels in the album's colours.
+- YouTube Music: the cover that floated over the albums is gone while a song plays.
+- YouTube Music: the Now Playing card uses the title in its own language when YouTube Music shows it.
+- The progress bar and the line on the Home card stay right after the lyrics page was closed (both players).
+
 ## 1.1.1 (2026-12-20)
 
 - Chrome and Edge: the mini lyrics have no address bar any more. The browser shows its own buttons when you point at them.

@@ -69,3 +69,10 @@ $B ytmusic-carousel ytmusic-responsive-list-item-renderer:is([play-button-state=
 @media (prefers-reduced-motion:reduce){$B ytmusic-two-row-item-renderer .image-wrapper{transition:none}$B ytmusic-two-row-item-renderer:hover .image-wrapper{transform:none}}
 /* YouTube Music's own upgrade pop-up */
 ytmusic-mealbar-promo-renderer,ytmusic-popup-container tp-yt-iron-dropdown:has(ytmusic-mealbar-promo-renderer),tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer){display:none !important}
+
+/* side bar: the same type and spacing as our Library */
+ytmusic-guide-entry-renderer tp-yt-paper-item{border-radius:12px !important}
+ytmusic-guide-entry-renderer .title{font:600 14px/1.35 Inter,Roboto,"Segoe UI","Microsoft YaHei UI",sans-serif !important}
+ytmusic-guide-entry-renderer .subtitle{font:450 12px/1.35 Inter,Roboto,"Segoe UI","Microsoft YaHei UI",sans-serif !important}
+/* the song's cover is in the card and in the bar already: no third one floating over the page (adverts keep their skip button) */
+ytmusic-app-layout[player-ui-state="MINIPLAYER"] ytmusic-player#player:not(:has(.ad-showing)){opacity:0 !important;pointer-events:none !important}

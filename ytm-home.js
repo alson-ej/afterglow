@@ -7,36 +7,36 @@
     css.textContent = __HOME_CSS__ + `
 #agl-yhero{display:none}
 html.agl-home #agl-yhero{display:block}
-#agl-yhero{width:min(1480px,calc(100% - clamp(40px,7vw,112px)));margin:18px auto 26px;color:#fff;font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size;--acc:var(--agl-acc,#fff)}
+#agl-yhero{width:var(--ytmusic-content-width);margin:20px auto 30px;color:var(--spice-text);font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size}
 #agl-yhero *{box-sizing:border-box}
 #agl-yhero [hidden]{display:none !important}
-#agl-yhero button{font:inherit;color:inherit;appearance:none;border:0;background:none;cursor:pointer;padding:0}
-#agl-yhero .yh-greet{font-size:24px;font-weight:750;letter-spacing:-.02em;line-height:1.3;margin:0 0 16px}
-#agl-yhero .yh-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;padding:clamp(16px,2vw,26px);border-radius:24px;background:radial-gradient(120% 150% at 0 0,color-mix(in srgb,var(--acc) 17%,transparent),transparent 62%),rgba(255,255,255,.05)}
-#agl-yhero .yh-cover{width:clamp(128px,14vw,200px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 22px 48px -22px rgba(0,0,0,.75);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#agl-yhero .yh-greet{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4;color:var(--spice-subtext);margin:0 0 14px}
+#agl-yhero .yh-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center;padding:clamp(18px,2.2vw,28px);border-radius:24px;background:radial-gradient(120% 150% at 0% 0%,rgba(var(--spice-rgb-button),.17),transparent 62%),var(--spice-highlight)}
+#agl-yhero .yh-cover{width:clamp(140px,16vw,230px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--spice-highlight-elevated);box-shadow:0 22px 48px -22px rgba(var(--spice-rgb-button),.6);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #agl-yhero .yh-cover:hover{transform:scale(1.02)}
 #agl-yhero .yh-cover img{width:100%;height:100%;object-fit:cover;display:block}
 #agl-yhero .yh-cover img:not([src]),#agl-yhero .yh-cover img[src=""]{visibility:hidden}
-#agl-yhero .yh-kick{font-size:13px;font-weight:650;color:var(--acc)}
-#agl-yhero .yh-title{margin:6px 0 0;padding:.04em 0 .14em;font-size:clamp(25px,2.9vw,42px);line-height:1.14;font-weight:800;letter-spacing:-.03em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#agl-yhero .yh-artist{font-size:clamp(14px,1.2vw,17px);font-weight:550;line-height:1.4;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#agl-yhero .yh-lyric{height:1.35em;margin:12px 0 0;font-size:clamp(15px,1.3vw,18px);font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
+#agl-yhero .yh-kick{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4;color:var(--spice-button)}
+#agl-yhero .yh-title{margin:8px 0 0;padding:.05em 0 .16em;font-size:clamp(28px,3.4vw,52px);line-height:1.12;font-weight:800;letter-spacing:-.035em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#agl-yhero .yh-title .ph,#agl-yhero .yh-title .wd{display:inline-block}#agl-yhero .yh-title .wd{white-space:nowrap}
+#agl-yhero .yh-artist{font-size:clamp(15px,1.3vw,19px);font-weight:550;line-height:1.4;color:var(--spice-subtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-yhero .yh-lyric{height:1.35em;margin:16px 0 0;font-size:clamp(16px,1.4vw,20px);font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
 #agl-yhero .yh-lyric.swap{opacity:0}
-#agl-yhero .yh-ctrl{display:flex;align-items:center;gap:8px;margin:14px 0 0 -11px}
+#agl-yhero .yh-ctrl{display:flex;align-items:center;gap:8px;margin:18px 0 0 -11px}
 #agl-yhero .yh-last .yh-ctrl{margin-left:0}
 #agl-yhero .yh-ctrl button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:background .15s,transform .15s}
-#agl-yhero .yh-ctrl button:hover{background:rgba(255,255,255,.1)}
+#agl-yhero .yh-ctrl button:hover{background:rgba(var(--spice-rgb-text),.08)}
 #agl-yhero .yh-ctrl svg{width:18px;height:13px;fill:currentColor}
-#agl-yhero .yh-ctrl .yh-pp{width:46px;height:46px;background:var(--acc);color:#111}
-#agl-yhero .yh-ctrl .yh-pp:hover{background:var(--acc);transform:scale(1.05)}
-#agl-yhero .yh-ctrl .yh-pp svg{width:16px;height:16px}
-#agl-yhero .yh-ctrl .yh-pill{width:auto;height:34px;padding:0 16px;margin-left:6px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(255,255,255,.09)}
-#agl-yhero .yh-ctrl .yh-pill:hover{background:rgba(255,255,255,.15)}
-#agl-yhero .yh-prog{height:3px;max-width:420px;margin-top:16px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.12)}
-#agl-yhero .yh-prog i{display:block;height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
+#agl-yhero .yh-ctrl .yh-pp{width:48px;height:48px;background:var(--spice-button);color:var(--spice-alt-text)}
+#agl-yhero .yh-ctrl .yh-pp:hover{background:var(--spice-button-active);transform:scale(1.04)}
+#agl-yhero .yh-ctrl .yh-pp svg{width:17px;height:17px}
+#agl-yhero .yh-ctrl .yh-pill{width:auto;height:34px;padding:0 16px;margin-left:6px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(var(--spice-rgb-text),.07)}
+#agl-yhero .yh-ctrl .yh-pill:hover{background:rgba(var(--spice-rgb-text),.12)}
+#agl-yhero .yh-prog{height:3px;max-width:420px;margin-top:20px;border-radius:2px;overflow:hidden;background:rgba(var(--spice-rgb-text),.1)}
+#agl-yhero .yh-prog i{display:block;height:100%;background:var(--spice-button);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
 #agl-yhero .yh-last :is(.yh-lyric,.yh-prog,[data-h="prev"],[data-h="next"],.yh-pill){display:none}
-#agl-yhero :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@container (max-width:440px){#agl-yhero .yh-card{grid-template-columns:1fr}}
+#agl-yhero :focus-visible{outline:2px solid var(--spice-button);outline-offset:2px}
+@container (max-width:470px){#agl-yhero .yh-card{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#agl-yhero *{transition:none !important}}`;
     document.head.appendChild(css);
     const el = document.createElement("section");
@@ -54,6 +54,7 @@ html.agl-home #agl-yhero{display:block}
     <div class="yh-prog"><i></i></div>
   </div>
 </div>`;
+    el.appendChild(Lib.quick);
     const q = (s) => el.querySelector(s);
     const ui = { greet: q(".yh-greet"), card: q(".yh-card"), img: q(".yh-cover img"), kick: q(".yh-kick"), title: q(".yh-title"), artist: q(".yh-artist"), lyric: q(".yh-lyric"), pp: q(".yh-pp"), prog: q(".yh-prog i") };
     // a video's still may have no large version: take the normal one
@@ -63,10 +64,11 @@ html.agl-home #agl-yhero{display:block}
     function update() {
       const now = info(), t = now || last;
       if (now) {
-        const rec = { uri: now.uri, title: now.title, artist: now.artist, img: now.img };
+        const rec = { uri: now.uri, title: shortTitle(now), artist: now.artist, img: now.img };
         if (rec.uri !== last?.uri || rec.img !== last?.img) { last = rec; ls.set("agl:yt:last", JSON.stringify(rec)); }
       }
-      const key = t ? [!!now, t.uri, t.title, t.artist, t.img].join("\n") : "none";
+      const title = now ? shortTitle(now) : t?.title;
+      const key = t ? [!!now, t.uri, title, t.artist, t.img].join("\n") : "none";
       if (key !== shown) {
         shown = key; line = null; playing = null;
         ui.card.hidden = !t;
@@ -74,8 +76,8 @@ html.agl-home #agl-yhero{display:block}
         if (t) {
           if (ui.img.getAttribute("src") !== (t.img || "")) ui.img.src = t.img || "";
           ui.kick.textContent = now ? "Now playing" : "Last played";
-          const sl = songLang(t.title + t.artist);
-          setWords(ui.title, now ? shortTitle(now) : t.title, sl);
+          const sl = songLang(title + t.artist);
+          setWords(ui.title, title, sl);
           ui.artist.textContent = t.artist;
           setLang(ui.artist, t.artist, sl);
           ui.lyric.textContent = "";
@@ -128,8 +130,5 @@ html.agl-home #agl-yhero{display:block}
       else if (h === "next") S.Player.next();
       else if (h === "prev") S.Player.back();
     });
-    // before the first song of the day, start in the colours of the last one
-    const kept = ls.get("agl:yt:theme");
-    if (tintOn && kept && !lastDesign && !themeStyle.isConnected) { themeStyle.textContent = kept; document.head.appendChild(themeStyle); }
   })();
 

@@ -1,11 +1,11 @@
-// Afterglow 1.1.1 for YouTube Music: synced lyrics, listening stats and album-art colours.
+// Afterglow 1.1.2 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.1";
+  window.__afterglow = "1.1.2";
 
   /* ================= styles ================= */
   const css = `
@@ -639,24 +639,78 @@ void main(){
   let lastDesign = null;
   let light = false, modeBtn = null, modeItem = null;
   function setMode() {}
-  // YouTube Music draws its pages, side bar, top bar and player bar from a few colour variables:
-  // give them deep tints of the album colour, keeping text white and readable.
-  function applyTint() {
-    if (!tintOn || !lastDesign) { themeStyle.remove(); return; }
-    const d = lastDesign, h = d.dom.h, c = Math.min(d.dom.c, 0.12);
-    const t = (L, k) => Col.hex(Col.lch(L, c * k, h));
-    const acc = Col.lch(0.78, Math.max(0.1, Math.min(d.acc.c * 1.1, 0.17)), d.acc.h);
-    const page = t(0.17, 0.5), bar = t(0.215, 0.5), raised = t(0.24, 0.5), top = t(0.27, 0.55);
-    themeStyle.textContent = `html:root{--ytmusic-general-background-a:${page};--ytmusic-general-background-c:${page};--ytmusic-brand-background-solid:${raised};--ytmusic-player-bar-background:${bar};--yt-spec-base-background:${page};--yt-spec-raised-background:${raised};--yt-spec-menu-background:${raised};--yt-spec-brand-background-solid:${page};--paper-slider-active-color:${Col.hex(acc)};--paper-slider-knob-color:${Col.hex(acc)};--agl-acc:${Col.hex(acc)}}
-body{background:linear-gradient(${top},${page}) 0 0/100% 520px no-repeat ${page} !important}
-ytmusic-player-page{background:transparent !important}
-.ytMusicMiniPlayerProgressBar{--yt-sys-color-baseline--static-brand-red:${Col.hex(acc)} !important;--yt-sys-color-baseline--static-magenta:${Col.hex(acc)} !important}
-.ytMusicMiniPlayerProgressBar::-webkit-slider-thumb{background-color:${Col.hex(acc)} !important}
-#progress-bar.ytmusic-player-bar,#progress-bar{--paper-slider-active-color:${Col.hex(acc)};--paper-slider-knob-color:${Col.hex(acc)}}
-html,body,ytmusic-app-layout,#nav-bar-background,#guide-wrapper,#mini-guide-background,ytmusic-miniplayer{transition:background-color .8s ease}`;
-    if (!themeStyle.isConnected) document.head.appendChild(themeStyle);
-    ls.set("agl:yt:theme", themeStyle.textContent);
+  const contrast = (a, b) => { const x = Col.lum(a) + 0.05, y = Col.lum(b) + 0.05; return x > y ? x / y : y / x; };
+  // a colour of hue h, moved darker (or lighter) until it reads on every background given
+  function readable(L, c, h, bgs, min, darker) {
+    for (let i = 0; i < 60; i++) {
+      const col = Col.lch(L, c, h);
+      if (bgs.every((b) => contrast(col, b) >= min)) return col;
+      L += darker ? -0.012 : 0.012;
+      c *= 0.985;
+      if (L <= 0 || L >= 1) break;
+    }
+    return darker ? [0, 0, 0] : [255, 255, 255];
   }
+  // The look: an album-tinted frame (top bar, gaps, playbar) holding clean panels, and text in the
+  // album's hue, always at least 7:1 (body) and 4.5:1 (secondary) against both frame and panel.
+  function palette(dz, lt) {
+    const h = dz.dom.h, c = Math.max(0.012, Math.min(dz.dom.c, 0.12));
+    const t = (L, k) => Col.lch(L, c * k, h);
+    const ah = dz.acc.h, ac = Math.max(0.06, Math.min(dz.acc.c * 1.1, 0.16));
+    if (lt) {
+      const frame = t(0.885, 0.62), main = t(0.988, 0.07);
+      const text = readable(0.3, Math.min(c * 1.3, 0.09), h, [main, frame], 7, true);
+      const sub = readable(0.5, Math.min(c, 0.07), h, [main, frame], 4.5, true);
+      const acc = readable(0.52, ac, ah, [main, frame], 3, true);
+      return {
+        main, sidebar: frame, player: frame, card: t(0.997, 0.04), "main-elevated": t(0.997, 0.04),
+        highlight: t(0.955, 0.2), "highlight-elevated": t(0.935, 0.24), "selected-row": t(0.93, 0.26), "tab-active": t(0.955, 0.2),
+        "background-highlight": t(0.955, 0.2), "background-press": t(0.93, 0.26), pressed: t(0.93, 0.26),
+        text, subtext: sub, misc: sub, "not-selected": readable(0.58, Math.min(c, 0.06), h, [main, frame], 3, true),
+        button: acc, "button-active": readable(0.46, ac, ah, [main, frame], 3.5, true), accent: acc, notification: acc,
+        "alt-text": contrast(acc, [255, 255, 255]) >= 3 ? [255, 255, 255] : text, "button-disabled": t(0.86, 0.3),
+        "notification-error": [196, 43, 28], "notif-bubble-info": t(0.955, 0.2), "notif-bubble-error": [253, 231, 233],
+        "player-border": frame, "player-bar-shadow": t(0.7, 0.3), "player-bar-bg": t(0.8, 0.5), contour: t(0.9, 0.4),
+        "dark-border": t(0.9, 0.4), "light-border": t(0.9, 0.4), "layer-shadow": t(0.6, 0.3), shadow: [0, 0, 0],
+      };
+    }
+    const frame = t(0.235, 0.55), main = t(0.165, 0.2);
+    const text = readable(0.95, Math.min(c * 0.5, 0.035), h, [main, frame], 7, false);
+    const sub = readable(0.78, Math.min(c * 0.6, 0.05), h, [main, frame], 4.5, false);
+    const acc = readable(0.76, ac, ah, [main, frame], 3, false);
+    return {
+      main, sidebar: frame, player: frame, card: t(0.195, 0.25), "main-elevated": t(0.215, 0.3),
+      highlight: t(0.215, 0.3), "highlight-elevated": t(0.245, 0.35), "selected-row": t(0.265, 0.4), "tab-active": t(0.215, 0.3),
+      "background-highlight": t(0.215, 0.3), "background-press": t(0.245, 0.35), pressed: t(0.245, 0.35),
+      text, subtext: sub, misc: sub, "not-selected": readable(0.66, Math.min(c * 0.6, 0.05), h, [main, frame], 3, false),
+      button: acc, "button-active": readable(0.82, ac, ah, [main, frame], 3.5, false), accent: acc, notification: acc,
+      "alt-text": contrast(acc, t(0.14, 0.2)) >= 4.5 ? t(0.14, 0.2) : [0, 0, 0], "button-disabled": t(0.32, 0.3),
+      "notification-error": [255, 153, 164], "notif-bubble-info": t(0.245, 0.35), "notif-bubble-error": [68, 39, 38],
+      "player-border": frame, "player-bar-shadow": [0, 0, 0], "player-bar-bg": t(0.36, 0.4), contour: t(0.27, 0.4),
+      "dark-border": t(0.12, 0.3), "light-border": t(0.3, 0.4), "layer-shadow": [0, 0, 0], shadow: [0, 0, 0],
+    };
+  }
+  function spotifyVars(v) {
+    let out = "";
+    for (const [k, rgb] of Object.entries(v)) out += `--spice-${k}:${Col.hex(rgb)};--spice-rgb-${k}:${rgb.join(",")};`;
+    return out;
+  }
+  // The same colours as in Spotify's dark mode (--spice-*), and YouTube Music's own variables set from them.
+  function applyTint() {
+    const kept = !lastDesign && ls.get("agl:yt:theme"); // before the first song, the colours of the last one
+    if (kept && kept.includes("--spice-main")) { themeStyle.textContent = kept; document.head.appendChild(themeStyle); return; }
+    const v = palette(lastDesign || designFrom(null), false), x = (k) => Col.hex(v[k]), acc = x("button");
+    themeStyle.textContent = `html:root{${spotifyVars(v)}--agl-acc:${acc};--ytmusic-general-background-a:${x("main")};--ytmusic-general-background-c:${x("main")};--ytmusic-brand-background-solid:${x("main-elevated")};--ytmusic-player-bar-background:${x("sidebar")};--yt-spec-base-background:${x("main")};--yt-spec-raised-background:${x("main-elevated")};--yt-spec-menu-background:${x("highlight-elevated")};--yt-spec-brand-background-solid:${x("main")};--paper-slider-active-color:${acc};--paper-slider-knob-color:${acc}}
+ytmusic-player-page{background:transparent !important}
+.ytMusicMiniPlayerProgressBar{--yt-sys-color-baseline--static-brand-red:${acc} !important;--yt-sys-color-baseline--static-magenta:${acc} !important}
+.ytMusicMiniPlayerProgressBar::-webkit-slider-thumb{background-color:${acc} !important}
+#progress-bar.ytmusic-player-bar,#progress-bar{--paper-slider-active-color:${acc};--paper-slider-knob-color:${acc}}
+html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-player-bar,#guide-wrapper,#mini-guide-background,ytmusic-miniplayer{transition:background-color .8s ease}
+#agl-frame{transition:box-shadow .8s ease}`;
+    if (!themeStyle.isConnected) document.head.appendChild(themeStyle);
+    if (lastDesign) ls.set("agl:yt:theme", themeStyle.textContent);
+  }
+  applyTint(); // the page needs its colours before the first song too
   function applyDesign(dz) {
     lastDesign = dz;
     BG.setColors(dz.fields);
@@ -2082,6 +2136,8 @@ html,body,ytmusic-app-layout,#nav-bar-background,#guide-wrapper,#mini-guide-back
   }
   // "Pretender - OFFICIAL HIGE DANDISM LIVE at STADIUM 2025": the concert's name is the album, shown just below already
   function shortTitle(t) {
+    const own = S.ownTitle?.(t);
+    if (own) return own;
     const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(t.title) || /^(.+?)\s*[(（]([^()（）]+)[)）]$/.exec(t.title), b = m && norm(m[2]), a = norm(t.album || "");
     return b && b.length > 7 && a !== norm(t.title) && a.includes(b) ? m[1] : t.title;
   }
@@ -2444,7 +2500,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#guide-wrapper,#mini-guide-back
   }
   const position = () => (!clock.ok ? S.Player.getProgress() || 0 : S.Player.isPlaying() ? clock.pos + (performance.now() - clock.at) : clock.pos);
   function startClock() { clearInterval(syncT); clock.ok = false; resync(); syncT = setInterval(resync, 1000); }
-  function stopClock() { clearInterval(syncT); }
+  function stopClock() { clearInterval(syncT); clock.ok = false; } // from here on the player itself is asked
   const reanchor = () => { if (open || deskWin) { clock.ok = false; resync(); } };
 
   // after a resize the lines move: re-centre the one being sung
@@ -3801,45 +3857,267 @@ html,body,ytmusic-app-layout,#nav-bar-background,#guide-wrapper,#mini-guide-back
     lastProg = p;
   });
 
+  /* ================= the same frame, Library and shortcuts as in the Spotify version ================= */
+  // The library comes from YouTube Music's own page (bridge.js asks it), so it needs no sign-in of its own.
+  // Signed out there is nothing to show, and YouTube Music's own side bar stays.
+  const Lib = (() => {
+    const pic = {
+      home: '<svg viewBox="0 0 24 24"><path d="M12 3.1 3 10.3V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.7z"/></svg>',
+      explore: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 1.7a7.3 7.3 0 1 1 0 14.6 7.3 7.3 0 0 1 0-14.6m4.4 2.9-6 2.4-2.4 6 6-2.4zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>',
+      search: '<svg viewBox="0 0 16 16"><path d="M7 1.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5M.25 7a6.75 6.75 0 1 1 12.096 4.12l3.184 3.185a.75.75 0 1 1-1.06 1.06L11.304 12.2A6.75 6.75 0 0 1 .25 7"/></svg>',
+      plus: '<svg viewBox="0 0 16 16"><path d="M8 1.25a.75.75 0 0 1 .75.75v5.25H14a.75.75 0 0 1 0 1.5H8.75V14a.75.75 0 0 1-1.5 0V8.75H2a.75.75 0 0 1 0-1.5h5.25V2A.75.75 0 0 1 8 1.25"/></svg>',
+      note: '<svg viewBox="0 0 16 16"><path d="M6 2.6 13.5 1v9.6a2.4 2.4 0 1 1-1.5-2.2V4.6l-4.5 1v6.5A2.4 2.4 0 1 1 6 9.9z"/></svg>',
+    };
+    const css = document.createElement("style");
+    css.textContent = `
+/* ---------- frame: rounded panels on the tinted frame, as in Spotify ---------- */
+html.ay-wide ytmusic-app:not([guide-collapsed]){--ytmusic-guide-width:clamp(240px,19.5vw,296px) !important}
+/* YouTube Music has two layouts: in one the page scrolls, in the other #content does */
+html,ytmusic-app-layout>#content{scrollbar-color:rgba(var(--spice-rgb-text),.22) var(--spice-sidebar);scrollbar-width:thin}
+body,ytmusic-app-layout>#content>*{scrollbar-color:auto}
+body{background:var(--spice-main) !important}
+#nav-bar-background,#player-bar-background,ytmusic-player-bar,#mini-guide-background{background:var(--spice-sidebar) !important;border:0 !important;opacity:1 !important}
+#nav-bar-divider,#guide-wrapper #divider{display:none !important}
+#guide-wrapper{background:var(--spice-sidebar) !important;border:0 !important}
+#agl-frame{position:fixed;z-index:3;top:64px;left:calc(var(--ay-side,296px) + 8px);right:calc(8px + var(--ay-scroll,0px));bottom:8px;border-radius:8px;box-shadow:0 0 0 40px var(--spice-sidebar);clip-path:inset(-8px);pointer-events:none}
+html.ay-bar #agl-frame{bottom:72px}
+html.ay-page #agl-frame{display:none}
+ytmusic-search-box .search-box{border:0 !important;border-radius:999px !important;background:rgba(var(--spice-rgb-text),.08) !important;transition:background .15s}
+ytmusic-search-box .search-box:hover{background:rgba(var(--spice-rgb-text),.12) !important}
+ytmusic-search-box[opened] .search-box{border-radius:20px 20px 0 0 !important;background:var(--spice-highlight-elevated) !important}
+/* signed out: YouTube Music's own list, on the same panel */
+html.ay-wide:not(.ay-lib) #guide-wrapper::before{content:"";position:absolute;top:64px;left:8px;right:0;height:calc(100vh - 72px);border-radius:8px;background:var(--spice-main)}
+html.ay-wide.ay-bar:not(.ay-lib) #guide-wrapper::before{height:calc(100vh - 136px)}
+html.ay-wide:not(.ay-lib) #guide-content{position:relative}
+html.ay-wide:not(.ay-lib) #guide-content ytmusic-guide-section-renderer{margin-left:8px}
+html.ay-wide:not(.ay-lib) ytmusic-guide-signin-promo-renderer{display:block;margin-top:20px}
+/* ---------- Library ---------- */
+html.ay-lib #guide-content{visibility:hidden}
+#agl-ylib{display:none}
+html.ay-lib #agl-ylib{position:absolute;z-index:2;top:64px;left:8px;right:0;height:calc(100vh - 72px);display:flex;flex-direction:column;gap:8px;color:var(--spice-text);font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+html.ay-lib.ay-bar #agl-ylib{height:calc(100vh - 136px)}
+#agl-ylib *{box-sizing:border-box}
+#agl-ylib [hidden]{display:none !important}
+#agl-ylib button,#agl-yhero button{font:inherit;color:inherit;appearance:none;border:0;background:none;cursor:pointer;padding:0}
+#agl-ylib .yl-nav,#agl-ylib .yl-box{background:var(--spice-main);border-radius:8px;overflow:hidden}
+#agl-ylib .yl-nav{flex:none;padding:8px}
+#agl-ylib .yl-nav button{display:flex;align-items:center;gap:16px;width:100%;height:40px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:650;color:var(--spice-subtext);transition:background .12s,color .12s}
+#agl-ylib .yl-nav button:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.06)}
+#agl-ylib .yl-nav button.on{color:var(--spice-text)}
+#agl-ylib .yl-nav svg{width:22px;height:22px;fill:currentColor}
+#agl-ylib .yl-box{flex:1;min-height:0;display:flex;flex-direction:column}
+#agl-ylib .yl-head{display:flex;align-items:center;gap:4px;padding:14px 12px 6px 20px}
+#agl-ylib .yl-head h2{flex:1;min-width:0;margin:0;font-size:16px;font-weight:750;letter-spacing:-.01em;line-height:1.3}
+#agl-ylib .yl-head h2 button:hover{color:var(--spice-button)}
+#agl-ylib .yl-ib{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--spice-subtext);transition:background .15s,color .15s}
+#agl-ylib .yl-ib:hover{background:rgba(var(--spice-rgb-text),.08);color:var(--spice-text)}
+#agl-ylib .yl-ib svg{width:16px;height:16px;fill:currentColor}
+#agl-ylib .yl-find{display:none;margin:6px 14px 2px}
+#agl-ylib.searching .yl-find{display:block}
+#agl-ylib .yl-find input{width:100%;height:34px;border:0;border-radius:10px;padding:0 12px;font:inherit;font-size:13px;color:var(--spice-text);background:rgba(var(--spice-rgb-text),.06);outline:0}
+#agl-ylib .yl-find input:focus{background:rgba(var(--spice-rgb-text),.1)}
+#agl-ylib .yl-tabs{display:flex;gap:4px;padding:8px 14px 6px;overflow-x:auto;scrollbar-width:none;flex:none}
+#agl-ylib .yl-tabs button{height:28px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--spice-subtext);white-space:nowrap;flex:none;transition:background .15s,color .15s}
+#agl-ylib .yl-tabs button:hover{color:var(--spice-text)}
+#agl-ylib .yl-tabs button.on{background:var(--spice-text);color:var(--spice-main)}
+#agl-ylib .yl-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 16px;scrollbar-gutter:stable}
+#agl-ylib .yl-list::-webkit-scrollbar{width:8px}
+#agl-ylib .yl-list::-webkit-scrollbar-thumb{border-radius:8px;border:2px solid transparent;background:rgba(var(--spice-rgb-text),.2) content-box}
+#agl-ylib .yl-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:6px;border-radius:12px;text-align:left;cursor:pointer;transition:background .12s;content-visibility:auto;contain-intrinsic-size:auto 56px}
+#agl-ylib .yl-row:hover,#agl-ylib .yl-row.here{background:rgba(var(--spice-rgb-text),.06)}
+#agl-ylib .yl-img{width:44px;height:44px;flex:none;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:var(--spice-highlight-elevated);color:var(--spice-subtext)}
+#agl-ylib .yl-img svg{width:40%;height:40%;fill:currentColor}
+#agl-ylib .yl-img img{width:100%;height:100%;object-fit:cover;display:block}
+#agl-ylib .round .yl-img{border-radius:50%}
+#agl-ylib .yl-tx{flex:1;min-width:0}
+#agl-ylib .yl-tx b{display:block;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-ylib .yl-tx span{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--spice-subtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-ylib .playing b{color:var(--spice-button)}
+:is(#agl-ylib,#agl-yhero) .yl-go{display:grid;place-items:center;flex:none;border-radius:50%;background:var(--spice-button);color:var(--spice-alt-text);opacity:0;transform:scale(.88);transition:opacity .15s,transform .15s}
+.yl-go svg{fill:currentColor}
+#agl-ylib .yl-go{position:absolute;right:10px;top:13px;width:30px;height:30px}#agl-ylib .yl-go svg{width:12px;height:12px}
+:is(#agl-ylib .yl-row,#agl-yhero .yq):is(:hover,:focus-within) .yl-go{opacity:1;transform:none}
+#agl-ylib .yl-row:has(.yl-go):is(:hover,:focus-within) .yl-tx{padding-right:38px}
+#agl-ylib .yl-empty{padding:24px 14px;font-size:13px;color:var(--spice-subtext);text-align:center}
+/* ---------- shortcuts under the Now Playing card ---------- */
+#agl-yhero .yh-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:36px 0 0}
+#agl-yhero .yh-card[hidden]~.yh-quick{margin-top:0}
+#agl-yhero .yq{position:relative;display:flex;align-items:center;gap:14px;height:64px;padding-right:14px;border-radius:14px;overflow:hidden;text-align:left;cursor:pointer;background:rgba(var(--spice-rgb-text),.045);transition:background .15s}
+#agl-yhero .yq:hover{background:rgba(var(--spice-rgb-text),.085)}
+#agl-yhero .yq .yl-img{width:64px;height:64px;flex:none;display:grid;place-items:center;background:var(--spice-highlight-elevated);color:var(--spice-subtext)}
+#agl-yhero .yq .yl-img svg{width:24px;height:24px;fill:currentColor}
+#agl-yhero .yq .yl-img img{width:100%;height:100%;object-fit:cover;display:block}
+#agl-yhero .yq b{flex:1;min-width:0;font-size:14px;font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#agl-yhero .yq.playing b{color:var(--spice-button)}
+#agl-yhero .yq .yl-go{position:absolute;right:10px;top:15px;width:34px;height:34px}#agl-yhero .yq .yl-go svg{width:13px;height:13px}
+@container (max-width:860px){#agl-yhero .yh-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#agl-ylib :focus-visible,#agl-yhero .yq:focus-visible{outline:2px solid var(--spice-button);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){#agl-ylib *,.yl-go{transition:none !important}}`;
+    document.head.appendChild(css);
+
+    const frame = document.createElement("div");
+    frame.id = "agl-frame";
+    document.body.appendChild(frame);
+    const el = document.createElement("nav");
+    el.id = "agl-ylib";
+    el.setAttribute("aria-label", "Library");
+    el.innerHTML = `<div class="yl-nav"><button data-l="home">${pic.home}Home</button><button data-l="explore">${pic.explore}Explore</button></div>
+<div class="yl-box"><div class="yl-head"><h2><button data-l="library" title="Open the library page">Library</button></h2><button class="yl-ib" data-l="search" title="Search your library" aria-label="Search your library">${pic.search}</button><button class="yl-ib" data-l="new" title="New playlist" aria-label="New playlist">${pic.plus}</button></div>
+<div class="yl-find"><input type="search" placeholder="Search your library" aria-label="Search your library" spellcheck="false"></div>
+<div class="yl-tabs"><button class="on" data-f="">All</button><button data-f="playlist">Playlists</button><button data-f="album">Albums</button><button data-f="artist">Artists</button><button data-f="show">Podcasts</button></div>
+<div class="yl-list"></div></div>`;
+    const list = el.querySelector(".yl-list"), find = el.querySelector("input"), quick = document.createElement("div");
+    quick.className = "yh-quick";
+    quick.hidden = true;
+    let data = null, sideWas = "", scrollWas = 0, filter = "", at = 0, drawn = "", marks = "";
+    try { data = JSON.parse(ls.get("agl:yt:lib") || "null"); } catch {}
+    const send = (name, arg) => document.dispatchEvent(new CustomEvent("agl-cmd", { detail: JSON.stringify({ name, arg }) }));
+    const KIND = { playlist: "Playlist", album: "Album", artist: "Artist", show: "Podcast" };
+    // "Playlist · Alson", whatever YouTube Music puts in that line
+    function about(x) {
+      const parts = String(x.sub || "").split(/\s*[•·]\s*/).filter(Boolean);
+      const kind = /^(playlist|auto playlist|album|single|ep|artist|podcast|profile)$/i.test(parts[0] || "") ? parts.shift() : KIND[x.kind];
+      return kind + (x.kind !== "artist" && parts[0] ? " · " + parts[0] : "");
+    }
+    function picture(x) {
+      const b = document.createElement("span"), none = () => { b.innerHTML = pic.note; };
+      b.className = "yl-img";
+      if (!x.img) { none(); return b; }
+      const i = document.createElement("img");
+      i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.onerror = none; i.src = x.img;
+      b.appendChild(i);
+      return b;
+    }
+    function row(x, tile) {
+      const r = document.createElement("div"), b = document.createElement("b");
+      r.className = (tile ? "yq" : "yl-row") + (x.kind === "artist" && !tile ? " round" : "");
+      r.tabIndex = 0; r.setAttribute("role", "link"); r.dataset.id = x.id; r.dataset.pl = x.pl || "";
+      b.textContent = b.title = x.title;
+      r.appendChild(picture(x));
+      if (tile) r.appendChild(b);
+      else { const t = document.createElement("span"), s = document.createElement("span"); t.className = "yl-tx"; s.textContent = about(x); t.append(b, s); r.appendChild(t); }
+      if (x.pl) { const g = document.createElement("button"); g.className = "yl-go"; g.dataset.play = x.id; g.title = "Play"; g.setAttribute("aria-label", "Play " + x.title); g.innerHTML = ic.play; r.appendChild(g); }
+      return r;
+    }
+    function draw() {
+      const all = data || [], q = norm(find.value);
+      const show = all.filter((x) => (!filter || x.kind === filter) && (!q || norm(x.title + x.sub).includes(q)));
+      const key = filter + "\n" + q + "\n" + show.map((x) => x.id + x.title + x.img).join();
+      if (key === drawn) return;
+      drawn = key; marks = "";
+      const top = list.scrollTop;
+      list.replaceChildren(...show.map((x) => row(x)));
+      if (!show.length) list.appendChild(Object.assign(document.createElement("p"), { className: "yl-empty", textContent: q ? "Nothing in your library matches that." : "Nothing here yet." }));
+      list.scrollTop = top;
+      el.querySelectorAll(".yl-tabs [data-f]").forEach((b) => { b.hidden = !!b.dataset.f && !all.some((x) => x.kind === b.dataset.f); });
+      const tiles = all.slice(0, 8), key8 = tiles.map((x) => x.id + x.title + x.img).join();
+      if (quick.dataset.key !== key8) { quick.dataset.key = key8; quick.replaceChildren(...tiles.map((x) => row(x, true))); }
+      quick.hidden = tiles.length < 2;
+      mark();
+    }
+    function mark() { // the page that is open, and the list that is playing
+      const p = location.pathname, here = p === "/playlist" ? "VL" + new URLSearchParams(location.search).get("list") : p.split("/").pop(), playing = S.playingList?.() || "", key = p + "|" + here + "|" + playing;
+      if (key === marks) return;
+      marks = key;
+      for (const r of [...list.children, ...quick.children]) {
+        if (!r.dataset.id) continue;
+        r.classList.toggle("here", !!here && (r.dataset.id === here || (!!r.dataset.pl && here === "VL" + r.dataset.pl)));
+        r.classList.toggle("playing", !!playing && (r.dataset.pl === playing || r.dataset.id === "VL" + playing));
+      }
+      el.querySelector('[data-l="home"]').classList.toggle("on", p === "/");
+      el.querySelector('[data-l="explore"]').classList.toggle("on", p === "/explore");
+    }
+    function ask() { at = Date.now(); send("library"); }
+    document.addEventListener("agl-lib", (e) => {
+      let r; try { r = JSON.parse(e.detail); } catch { return; }
+      if (r.out) { data = null; ls.del("agl:yt:lib"); drawn = ""; list.replaceChildren(); quick.hidden = true; return place(); }
+      if (!r.list?.length) return; // couldn't be read this time: keep what there was
+      data = r.list;
+      ls.set("agl:yt:lib", JSON.stringify(data));
+      place(); draw();
+    });
+    function place() {
+      const D = document.documentElement, app = document.querySelector("ytmusic-app-layout"), drawer = document.querySelector("tp-yt-app-drawer#guide"), wrap = document.querySelector("#guide-wrapper");
+      if (!app || !wrap) return;
+      const wide = !!drawer?.hasAttribute("opened") && drawer.hasAttribute("persistent"), mini = document.querySelector("ytmusic-app #mini-guide, #mini-guide-renderer");
+      D.classList.toggle("ay-bar", app.hasAttribute("player-visible"));
+      D.classList.toggle("ay-page", /PLAYER_PAGE_OPEN|FULLSCREEN|THEATER/.test(app.getAttribute("player-ui-state") || ""));
+      D.classList.toggle("ay-wide", wide);
+      const side = Math.round((wide ? wrap : mini)?.getBoundingClientRect().width || 0) + "px";
+      if (side !== sideWas) D.style.setProperty("--ay-side", (sideWas = side));
+      const box = app.querySelector(":scope > #content"), scroll = box ? box.offsetWidth - box.clientWidth : 0;
+      if (scroll !== scrollWas) D.style.setProperty("--ay-scroll", (scrollWas = scroll) + "px");
+      D.classList.toggle("ay-lib", !!data?.length);
+      if (!data?.length) return;
+      if (el.parentNode !== wrap) { wrap.appendChild(el); draw(); }
+      mark();
+    }
+    function press(e) {
+      const play = e.target.closest("[data-play]"), r = e.target.closest("[data-id]"), b = e.target.closest("[data-l]")?.dataset.l, f = e.target.closest("[data-f]");
+      if (play) return send("playlist", play.dataset.play);
+      if (r) return send("open", r.dataset.id);
+      if (f) { filter = f.dataset.f; el.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === f)); list.scrollTop = 0; return draw(); }
+      if (b === "home") send("open", "FEmusic_home");
+      else if (b === "explore") send("open", "FEmusic_explore");
+      else if (b === "library") send("open", "FEmusic_library_landing");
+      else if (b === "new") { document.querySelector("ytmusic-guide-section-renderer #buttons button")?.click(); setTimeout(ask, 15000); }
+      else if (b === "search") { const on = el.classList.toggle("searching"); if (on) find.focus(); else { find.value = ""; draw(); } }
+    }
+    for (const x of [el, quick]) {
+      x.addEventListener("click", press);
+      x.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset.id) { e.preventDefault(); send("open", e.target.dataset.id); } });
+    }
+    find.addEventListener("input", draw);
+    find.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { find.value = ""; el.classList.remove("searching"); draw(); } });
+    window.addEventListener("resize", () => setTimeout(place, 60));
+    // the library can change at any time: look again now and then, and after going to another page
+    setInterval(() => { if (document.hidden) return; place(); if (at && Date.now() - at > 10 * 60e3) ask(); }, 500);
+    document.addEventListener("yt-navigate-finish", () => { place(); if (Date.now() - at > 60e3) ask(); });
+    place();
+    setTimeout(ask, 1500);
+    if (data?.length) draw();
+    return { quick };
+  })();
+
   /* ================= Afterglow Home for YouTube Music ================= */
   // A Now Playing card on top of YouTube Music's home page. The recommendations below stay YouTube Music's own
   // (menus, play buttons and endless scrolling keep working); ytm-home.css only lays them out again.
   (() => {
     if (ls.get("agl:home") === "0") return;
     const css = document.createElement("style");
-    css.textContent = "html.agl-home ytmusic-browse-response#browse-page{--ytmusic-content-width:min(1480px,calc(100% - clamp(40px,7vw,112px)))}\nhtml.agl-home ytmusic-browse-response#browse-page>#background{display:none !important}\nhtml.agl-home ytmusic-browse-response#browse-page>.background-gradient{background:none !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-section-list-renderer>#header{height:auto !important;margin:0 0 30px}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer{width:var(--ytmusic-content-width) !important;max-width:none !important;height:auto !important;margin:0 auto !important;padding:0 !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer #chips{height:auto !important;padding:0 !important;gap:8px;scrollbar-width:none}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar{display:none}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer{height:auto !important;padding:0 !important;margin:0 !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer .gradient-box{margin:0 !important;border-radius:999px !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer a{height:34px !important;padding:0 4px !important;border-radius:999px !important;border:0 !important;display:flex !important;align-items:center}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer:not([is-selected]) a{background:rgba(255,255,255,.07) !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer:not([is-selected]) a:hover{background:rgba(255,255,255,.13) !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer .text{font:600 13px/1.2 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\n\nytmusic-browse-response ytmusic-carousel-shelf-renderer{margin:0 0 40px !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #header-group{width:var(--ytmusic-content-width);max-width:none !important;margin:0 auto !important;padding:0 !important;gap:6px !important;align-items:center}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer{min-width:0}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .details{align-items:center !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .title{font:750 22px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;letter-spacing:-.02em !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .strapline{font:600 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;text-transform:none !important;color:rgba(255,255,255,.62) !important;margin:0 !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer ytmusic-thumbnail-renderer.image{width:44px !important;min-width:44px !important;height:44px !important;margin-right:12px !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost{height:32px !important;padding:0 12px !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:rgba(255,255,255,.66) !important;font:650 13px/1 Inter,Roboto,\"Segoe UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost:hover{background:rgba(255,255,255,.08) !important;color:#fff !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer>.ytmusic-shelf>#header-group>.button-group{align-items:center;gap:2px}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button{width:32px !important;height:32px !important;padding:6px !important;margin:0 !important;border:0 !important;box-sizing:border-box;border-radius:50%;transition:background .15s,opacity .15s}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button:hover,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button:hover{background:rgba(255,255,255,.08)}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button[disabled],ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button[disabled]{opacity:.3 !important}\n\nytmusic-browse-response ytmusic-carousel{margin:14px 0 0 !important;container:agl-row/inline-size;--agl-n:7;--agl-m:4}\nytmusic-browse-response ytmusic-carousel #items{scrollbar-width:none;padding:4px 0 2px;row-gap:16px !important;width:var(--ytmusic-content-width) !important;margin:0 auto !important}\nytmusic-browse-response ytmusic-carousel #items>*:is(:first-child,:nth-child(-n+4),:last-child){padding-left:0 !important;padding-right:0 !important}\nytmusic-browse-response ytmusic-carousel #items::-webkit-scrollbar{display:none}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"])){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"]))>*{width:auto !important;min-width:0}\nytmusic-browse-response ytmusic-carousel #items{--agl-cols:8;--agl-rows:4}\n@container agl-row (max-width:1500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:7}}\n@container agl-row (max-width:1320px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:6;--agl-rows:3}}\n@container agl-row (max-width:1080px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:5}}\n@container agl-row (max-width:900px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:4;--agl-rows:2}}\n@container agl-row (max-width:680px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:3}}\n@container agl-row (max-width:500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:2;--agl-rows:1}}\n\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{border-radius:14px !important;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper img{border-radius:0 !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:has(ytmusic-thumbnail-renderer[thumbnail-crop*=\"CIRCLE\"]) .image-wrapper{border-radius:50% !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(0,0,0,.7)}\nytmusic-browse-response ytmusic-two-row-item-renderer .details{margin-top:12px !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group{margin:0 !important;height:auto !important;max-height:none !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;display:block !important;font:650 14.5px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group :is(.title,.title a){font:inherit !important;display:inline !important;white-space:nowrap !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .subtitle{margin-top:3px !important;height:auto !important;max-height:none !important;white-space:normal !important;font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;color:rgba(255,255,255,.62) !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical;overflow:hidden}\n\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-responsive-list-item-renderer):not(:has(>ytmusic-two-row-item-renderer)){gap:10px !important;grid-template-rows:repeat(var(--ytmusic-carousel-num-items-per-column,4),64px) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - 10px*(var(--agl-rows) - 1))/var(--agl-rows)) !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer{width:auto !important;min-width:0;height:64px !important;padding:0 !important;border:0 !important;border-radius:14px !important;overflow:hidden;background:rgba(255,255,255,.05);box-sizing:border-box;transition:background .15s}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:hover{background:rgba(255,255,255,.09)}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items{width:64px !important;height:64px !important;margin:0 14px 0 0 !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer{border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer,ytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items yt-img-shadow{width:64px !important;height:64px !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .title-column .title{font:650 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns .flex-column{font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns>.flex-column~.flex-column{display:none !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:is([play-button-state=\"playing\"],[play-button-state=\"paused\"],[play-button-state=\"loading\"]) .title-column .title{color:var(--agl-acc,#fff) !important}\n@media (prefers-reduced-motion:reduce){ytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{transition:none}ytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:none}}\nytmusic-mealbar-promo-renderer,ytmusic-popup-container tp-yt-iron-dropdown:has(ytmusic-mealbar-promo-renderer),tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer){display:none !important}\n" + `
+    css.textContent = "html.agl-home ytmusic-browse-response#browse-page{--ytmusic-content-width:min(1480px,calc(100% - clamp(40px,7vw,112px)))}\nhtml.agl-home ytmusic-browse-response#browse-page>#background{display:none !important}\nhtml.agl-home ytmusic-browse-response#browse-page>.background-gradient{background:none !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-section-list-renderer>#header{height:auto !important;margin:0 0 30px}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer{width:var(--ytmusic-content-width) !important;max-width:none !important;height:auto !important;margin:0 auto !important;padding:0 !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer #chips{height:auto !important;padding:0 !important;gap:8px;scrollbar-width:none}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar{display:none}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer{height:auto !important;padding:0 !important;margin:0 !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer .gradient-box{margin:0 !important;border-radius:999px !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer a{height:34px !important;padding:0 4px !important;border-radius:999px !important;border:0 !important;display:flex !important;align-items:center}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer:not([is-selected]) a{background:rgba(255,255,255,.07) !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer:not([is-selected]) a:hover{background:rgba(255,255,255,.13) !important}\nhtml.agl-home ytmusic-browse-response#browse-page ytmusic-chip-cloud-chip-renderer .text{font:600 13px/1.2 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\n\nytmusic-browse-response ytmusic-carousel-shelf-renderer{margin:0 0 40px !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #header-group{width:var(--ytmusic-content-width);max-width:none !important;margin:0 auto !important;padding:0 !important;gap:6px !important;align-items:center}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer{min-width:0}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .details{align-items:center !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .title{font:750 22px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;letter-spacing:-.02em !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .strapline{font:600 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;text-transform:none !important;color:rgba(255,255,255,.62) !important;margin:0 !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer ytmusic-thumbnail-renderer.image{width:44px !important;min-width:44px !important;height:44px !important;margin-right:12px !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost{height:32px !important;padding:0 12px !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:rgba(255,255,255,.66) !important;font:650 13px/1 Inter,Roboto,\"Segoe UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel-shelf-basic-header-renderer .ytSpecButtonShapeNextHost:hover{background:rgba(255,255,255,.08) !important;color:#fff !important}\nytmusic-browse-response ytmusic-carousel-shelf-renderer>.ytmusic-shelf>#header-group>.button-group{align-items:center;gap:2px}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button{width:32px !important;height:32px !important;padding:6px !important;margin:0 !important;border:0 !important;box-sizing:border-box;border-radius:50%;transition:background .15s,opacity .15s}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button:hover,ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button:hover{background:rgba(255,255,255,.08)}\nytmusic-browse-response ytmusic-carousel-shelf-renderer #previous-items-button[disabled],ytmusic-browse-response ytmusic-carousel-shelf-renderer #next-items-button[disabled]{opacity:.3 !important}\n\nytmusic-browse-response ytmusic-carousel{margin:14px 0 0 !important;container:agl-row/inline-size;--agl-n:7;--agl-m:4}\nytmusic-browse-response ytmusic-carousel #items{scrollbar-width:none;padding:4px 0 2px;row-gap:16px !important;width:var(--ytmusic-content-width) !important;margin:0 auto !important}\nytmusic-browse-response ytmusic-carousel #items>*:is(:first-child,:nth-child(-n+4),:last-child){padding-left:0 !important;padding-right:0 !important}\nytmusic-browse-response ytmusic-carousel #items::-webkit-scrollbar{display:none}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"])){--agl-g:20px;column-gap:var(--agl-g) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - var(--agl-g)*(var(--agl-cols,7) - 1))/var(--agl-cols,7)) !important}\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-two-row-item-renderer):not(:has(>[aspect-ratio*=\"16_9\"]))>*{width:auto !important;min-width:0}\nytmusic-browse-response ytmusic-carousel #items{--agl-cols:8;--agl-rows:4}\n@container agl-row (max-width:1500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:7}}\n@container agl-row (max-width:1320px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:6;--agl-rows:3}}\n@container agl-row (max-width:1080px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:5}}\n@container agl-row (max-width:900px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:4;--agl-rows:2}}\n@container agl-row (max-width:680px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:3}}\n@container agl-row (max-width:500px){ytmusic-browse-response ytmusic-carousel #items{--agl-cols:2;--agl-rows:1}}\n\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{border-radius:14px !important;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}\nytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper img{border-radius:0 !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:has(ytmusic-thumbnail-renderer[thumbnail-crop*=\"CIRCLE\"]) .image-wrapper{border-radius:50% !important}\nytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(0,0,0,.7)}\nytmusic-browse-response ytmusic-two-row-item-renderer .details{margin-top:12px !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group{margin:0 !important;height:auto !important;max-height:none !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;display:block !important;font:650 14.5px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .title-group :is(.title,.title a){font:inherit !important;display:inline !important;white-space:nowrap !important}\nytmusic-browse-response ytmusic-two-row-item-renderer .subtitle{margin-top:3px !important;height:auto !important;max-height:none !important;white-space:normal !important;font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important;color:rgba(255,255,255,.62) !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical;overflow:hidden}\n\nytmusic-browse-response ytmusic-carousel #items:has(>ytmusic-responsive-list-item-renderer):not(:has(>ytmusic-two-row-item-renderer)){gap:10px !important;grid-template-rows:repeat(var(--ytmusic-carousel-num-items-per-column,4),64px) !important;grid-template-columns:none !important;grid-auto-columns:calc((100% - 10px*(var(--agl-rows) - 1))/var(--agl-rows)) !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer{width:auto !important;min-width:0;height:64px !important;padding:0 !important;border:0 !important;border-radius:14px !important;overflow:hidden;background:rgba(255,255,255,.05);box-sizing:border-box;transition:background .15s}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:hover{background:rgba(255,255,255,.09)}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items{width:64px !important;height:64px !important;margin:0 14px 0 0 !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer{border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items ytmusic-thumbnail-renderer,ytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items yt-img-shadow{width:64px !important;height:64px !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .left-items img{width:100% !important;height:100% !important;max-width:none !important;object-fit:cover !important;border-radius:0 !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .title-column .title{font:650 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns .flex-column{font:450 12.5px/1.4 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer .secondary-flex-columns>.flex-column~.flex-column{display:none !important}\nytmusic-browse-response ytmusic-carousel ytmusic-responsive-list-item-renderer:is([play-button-state=\"playing\"],[play-button-state=\"paused\"],[play-button-state=\"loading\"]) .title-column .title{color:var(--agl-acc,#fff) !important}\n@media (prefers-reduced-motion:reduce){ytmusic-browse-response ytmusic-two-row-item-renderer .image-wrapper{transition:none}ytmusic-browse-response ytmusic-two-row-item-renderer:hover .image-wrapper{transform:none}}\nytmusic-mealbar-promo-renderer,ytmusic-popup-container tp-yt-iron-dropdown:has(ytmusic-mealbar-promo-renderer),tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer){display:none !important}\n\nytmusic-guide-entry-renderer tp-yt-paper-item{border-radius:12px !important}\nytmusic-guide-entry-renderer .title{font:600 14px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-guide-entry-renderer .subtitle{font:450 12px/1.35 Inter,Roboto,\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif !important}\nytmusic-app-layout[player-ui-state=\"MINIPLAYER\"] ytmusic-player#player:not(:has(.ad-showing)){opacity:0 !important;pointer-events:none !important}\n" + `
 #agl-yhero{display:none}
 html.agl-home #agl-yhero{display:block}
-#agl-yhero{width:min(1480px,calc(100% - clamp(40px,7vw,112px)));margin:18px auto 26px;color:#fff;font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size;--acc:var(--agl-acc,#fff)}
+#agl-yhero{width:var(--ytmusic-content-width);margin:20px auto 30px;color:var(--spice-text);font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;container-type:inline-size}
 #agl-yhero *{box-sizing:border-box}
 #agl-yhero [hidden]{display:none !important}
-#agl-yhero button{font:inherit;color:inherit;appearance:none;border:0;background:none;cursor:pointer;padding:0}
-#agl-yhero .yh-greet{font-size:24px;font-weight:750;letter-spacing:-.02em;line-height:1.3;margin:0 0 16px}
-#agl-yhero .yh-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;padding:clamp(16px,2vw,26px);border-radius:24px;background:radial-gradient(120% 150% at 0 0,color-mix(in srgb,var(--acc) 17%,transparent),transparent 62%),rgba(255,255,255,.05)}
-#agl-yhero .yh-cover{width:clamp(128px,14vw,200px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 22px 48px -22px rgba(0,0,0,.75);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#agl-yhero .yh-greet{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4;color:var(--spice-subtext);margin:0 0 14px}
+#agl-yhero .yh-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center;padding:clamp(18px,2.2vw,28px);border-radius:24px;background:radial-gradient(120% 150% at 0% 0%,rgba(var(--spice-rgb-button),.17),transparent 62%),var(--spice-highlight)}
+#agl-yhero .yh-cover{width:clamp(140px,16vw,230px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--spice-highlight-elevated);box-shadow:0 22px 48px -22px rgba(var(--spice-rgb-button),.6);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #agl-yhero .yh-cover:hover{transform:scale(1.02)}
 #agl-yhero .yh-cover img{width:100%;height:100%;object-fit:cover;display:block}
 #agl-yhero .yh-cover img:not([src]),#agl-yhero .yh-cover img[src=""]{visibility:hidden}
-#agl-yhero .yh-kick{font-size:13px;font-weight:650;color:var(--acc)}
-#agl-yhero .yh-title{margin:6px 0 0;padding:.04em 0 .14em;font-size:clamp(25px,2.9vw,42px);line-height:1.14;font-weight:800;letter-spacing:-.03em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#agl-yhero .yh-artist{font-size:clamp(14px,1.2vw,17px);font-weight:550;line-height:1.4;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#agl-yhero .yh-lyric{height:1.35em;margin:12px 0 0;font-size:clamp(15px,1.3vw,18px);font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
+#agl-yhero .yh-kick{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4;color:var(--spice-button)}
+#agl-yhero .yh-title{margin:8px 0 0;padding:.05em 0 .16em;font-size:clamp(28px,3.4vw,52px);line-height:1.12;font-weight:800;letter-spacing:-.035em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#agl-yhero .yh-title .ph,#agl-yhero .yh-title .wd{display:inline-block}#agl-yhero .yh-title .wd{white-space:nowrap}
+#agl-yhero .yh-artist{font-size:clamp(15px,1.3vw,19px);font-weight:550;line-height:1.4;color:var(--spice-subtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agl-yhero .yh-lyric{height:1.35em;margin:16px 0 0;font-size:clamp(16px,1.4vw,20px);font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
 #agl-yhero .yh-lyric.swap{opacity:0}
-#agl-yhero .yh-ctrl{display:flex;align-items:center;gap:8px;margin:14px 0 0 -11px}
+#agl-yhero .yh-ctrl{display:flex;align-items:center;gap:8px;margin:18px 0 0 -11px}
 #agl-yhero .yh-last .yh-ctrl{margin-left:0}
 #agl-yhero .yh-ctrl button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:background .15s,transform .15s}
-#agl-yhero .yh-ctrl button:hover{background:rgba(255,255,255,.1)}
+#agl-yhero .yh-ctrl button:hover{background:rgba(var(--spice-rgb-text),.08)}
 #agl-yhero .yh-ctrl svg{width:18px;height:13px;fill:currentColor}
-#agl-yhero .yh-ctrl .yh-pp{width:46px;height:46px;background:var(--acc);color:#111}
-#agl-yhero .yh-ctrl .yh-pp:hover{background:var(--acc);transform:scale(1.05)}
-#agl-yhero .yh-ctrl .yh-pp svg{width:16px;height:16px}
-#agl-yhero .yh-ctrl .yh-pill{width:auto;height:34px;padding:0 16px;margin-left:6px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(255,255,255,.09)}
-#agl-yhero .yh-ctrl .yh-pill:hover{background:rgba(255,255,255,.15)}
-#agl-yhero .yh-prog{height:3px;max-width:420px;margin-top:16px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.12)}
-#agl-yhero .yh-prog i{display:block;height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
+#agl-yhero .yh-ctrl .yh-pp{width:48px;height:48px;background:var(--spice-button);color:var(--spice-alt-text)}
+#agl-yhero .yh-ctrl .yh-pp:hover{background:var(--spice-button-active);transform:scale(1.04)}
+#agl-yhero .yh-ctrl .yh-pp svg{width:17px;height:17px}
+#agl-yhero .yh-ctrl .yh-pill{width:auto;height:34px;padding:0 16px;margin-left:6px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(var(--spice-rgb-text),.07)}
+#agl-yhero .yh-ctrl .yh-pill:hover{background:rgba(var(--spice-rgb-text),.12)}
+#agl-yhero .yh-prog{height:3px;max-width:420px;margin-top:20px;border-radius:2px;overflow:hidden;background:rgba(var(--spice-rgb-text),.1)}
+#agl-yhero .yh-prog i{display:block;height:100%;background:var(--spice-button);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
 #agl-yhero .yh-last :is(.yh-lyric,.yh-prog,[data-h="prev"],[data-h="next"],.yh-pill){display:none}
-#agl-yhero :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@container (max-width:440px){#agl-yhero .yh-card{grid-template-columns:1fr}}
+#agl-yhero :focus-visible{outline:2px solid var(--spice-button);outline-offset:2px}
+@container (max-width:470px){#agl-yhero .yh-card{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#agl-yhero *{transition:none !important}}`;
     document.head.appendChild(css);
     const el = document.createElement("section");
@@ -3857,6 +4135,7 @@ html.agl-home #agl-yhero{display:block}
     <div class="yh-prog"><i></i></div>
   </div>
 </div>`;
+    el.appendChild(Lib.quick);
     const q = (s) => el.querySelector(s);
     const ui = { greet: q(".yh-greet"), card: q(".yh-card"), img: q(".yh-cover img"), kick: q(".yh-kick"), title: q(".yh-title"), artist: q(".yh-artist"), lyric: q(".yh-lyric"), pp: q(".yh-pp"), prog: q(".yh-prog i") };
     // a video's still may have no large version: take the normal one
@@ -3866,10 +4145,11 @@ html.agl-home #agl-yhero{display:block}
     function update() {
       const now = info(), t = now || last;
       if (now) {
-        const rec = { uri: now.uri, title: now.title, artist: now.artist, img: now.img };
+        const rec = { uri: now.uri, title: shortTitle(now), artist: now.artist, img: now.img };
         if (rec.uri !== last?.uri || rec.img !== last?.img) { last = rec; ls.set("agl:yt:last", JSON.stringify(rec)); }
       }
-      const key = t ? [!!now, t.uri, t.title, t.artist, t.img].join("\n") : "none";
+      const title = now ? shortTitle(now) : t?.title;
+      const key = t ? [!!now, t.uri, title, t.artist, t.img].join("\n") : "none";
       if (key !== shown) {
         shown = key; line = null; playing = null;
         ui.card.hidden = !t;
@@ -3877,8 +4157,8 @@ html.agl-home #agl-yhero{display:block}
         if (t) {
           if (ui.img.getAttribute("src") !== (t.img || "")) ui.img.src = t.img || "";
           ui.kick.textContent = now ? "Now playing" : "Last played";
-          const sl = songLang(t.title + t.artist);
-          setWords(ui.title, now ? shortTitle(now) : t.title, sl);
+          const sl = songLang(title + t.artist);
+          setWords(ui.title, title, sl);
           ui.artist.textContent = t.artist;
           setLang(ui.artist, t.artist, sl);
           ui.lyric.textContent = "";
@@ -3931,9 +4211,6 @@ html.agl-home #agl-yhero{display:block}
       else if (h === "next") S.Player.next();
       else if (h === "prev") S.Player.back();
     });
-    // before the first song of the day, start in the colours of the last one
-    const kept = ls.get("agl:yt:theme");
-    if (tintOn && kept && !lastDesign && !themeStyle.isConnected) { themeStyle.textContent = kept; document.head.appendChild(themeStyle); }
   })();
 
   /* ================= entrances ================= */

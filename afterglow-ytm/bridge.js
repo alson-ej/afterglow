@@ -5,6 +5,51 @@
   // When the song changes, YouTube updates the video first and the song card a moment later: until then the card is the previous song's.
   let id = "", card = "", stale = "";
   const bare = (x) => String(x || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  /* ---------- your library, asked by YouTube Music's own page ---------- */
+  const ends = new Map(); // what each item opens and plays
+  const words = (x) => (x?.runs || []).map((r) => r.text).join("");
+  function collect(o, out, next) { // every card or row with a page of its own, in order; and where the list goes on
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach((x) => collect(x, out, next));
+    const c = o.musicTwoRowItemRenderer, r = o.musicResponsiveListItemRenderer, it = c || r;
+    if (it) {
+      const open = it.navigationEndpoint, b = open?.browseEndpoint;
+      const type = b?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType || "";
+      const kind = /ALBUM|AUDIOBOOK/.test(type) ? "album" : /PODCAST/.test(type) ? "show" : /ARTIST|USER_CHANNEL/.test(type) ? "artist" : /PLAYLIST/.test(type) ? "playlist" : "";
+      if (!b?.browseId || !kind) return;
+      const cols = (r?.flexColumns || []).map((f) => words(f.musicResponsiveListItemFlexColumnRenderer?.text));
+      const thumbs = (it.thumbnailRenderer || it.thumbnail)?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
+      const play = (it.thumbnailOverlay || it.overlay)?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint;
+      ends.set(b.browseId, { open, play });
+      out.push({ id: b.browseId, kind, title: c ? words(c.title) : cols[0] || "", sub: c ? words(c.subtitle) : cols[1] || "", img: (thumbs.find((x) => x.width >= 200) || thumbs[thumbs.length - 1])?.url || "", pl: play?.watchPlaylistEndpoint?.playlistId || play?.watchEndpoint?.playlistId || "" });
+      return;
+    }
+    const token = o.nextContinuationData?.continuation || o.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token;
+    if (token) next.push(token);
+    for (const v of Object.values(o)) if (v && typeof v === "object") collect(v, out, next);
+  }
+  let busy = false;
+  async function library() {
+    const say = (r) => document.dispatchEvent(new CustomEvent("agl-lib", { detail: JSON.stringify(r) }));
+    if (busy) return;
+    if (!window.ytcfg?.get?.("LOGGED_IN")) return say({ out: true });
+    busy = true;
+    try {
+      const net = document.querySelector("ytmusic-app").networkManager;
+      const read = async (browseId, pages) => {
+        const out = [];
+        try {
+          let body = { browseId };
+          for (let i = 0; i < pages && body; i++) { const next = []; collect(await net.fetch("/browse", body), out, next); body = next.length ? { continuation: next[0] } : null; }
+        } catch {}
+        return out;
+      };
+      const [recent, lists, albums, artists] = await Promise.all([read("FEmusic_library_landing", 1), read("FEmusic_liked_playlists", 6), read("FEmusic_liked_albums", 6), read("FEmusic_library_corpus_track_artists", 4)]);
+      const seen = new Set(), list = [], liked = [...lists, ...recent].filter((x) => x.id === "VLLM").slice(0, 1);
+      for (const x of [...liked, ...recent, ...lists, ...albums, ...artists]) { if (!x.title || seen.has(x.id)) continue; seen.add(x.id); list.push(x); }
+      say({ list });
+    } catch {} finally { busy = false; }
+  }
   document.addEventListener("agl-q", () => {
     let r = {};
     try {
@@ -27,6 +72,7 @@
         type,
         fresh,
         ad: !!p?.classList?.contains("ad-showing"),
+        list: p?.getPlaylistId?.() || d.list || "",
       };
     } catch {}
     document.dispatchEvent(new CustomEvent("agl-a", { detail: JSON.stringify(r) }));
@@ -36,6 +82,12 @@
       const { name, arg } = JSON.parse(e.detail || "{}");
       if (name === "play") { // inside the page, so nothing has to reload
         document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint: { watchEndpoint: { videoId: arg } } } }));
+        return;
+      }
+      if (name === "library") return void library();
+      if (name === "open" || name === "playlist") {
+        const known = ends.get(arg), endpoint = (name === "playlist" && known?.play) || known?.open || { browseEndpoint: { browseId: arg } };
+        document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint } }));
         return;
       }
       const p = player();

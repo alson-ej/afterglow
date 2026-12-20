@@ -1,4 +1,4 @@
-// Afterglow 1.1.1: synced lyrics, listening stats, credits and album-art colours for Spicetify.
+// Afterglow 1.1.2: synced lyrics, listening stats, credits and album-art colours for Spicetify.
 // Lyrics: Spotify's lyrics button, the speech-bubble buttons, or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 // Lyrics come from Musixmatch, Deezer, Kugou, QQ Music, LRCLIB and Spotify; the best exact match is picked automatically.
 (function Afterglow() {
@@ -8,7 +8,7 @@
     return;
   }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.1";
+  window.__afterglow = "1.1.2";
 
   /* ================= styles ================= */
   const css = `
@@ -2680,7 +2680,7 @@ body.agl-fs #agl-winbtns{display:none}`;
   }
   const position = () => (!clock.ok ? S.Player.getProgress() || 0 : S.Player.isPlaying() ? clock.pos + (performance.now() - clock.at) : clock.pos);
   function startClock() { clearInterval(syncT); clock.ok = false; resync(); syncT = setInterval(resync, 1000); }
-  function stopClock() { clearInterval(syncT); }
+  function stopClock() { clearInterval(syncT); clock.ok = false; } // from here on the player itself is asked
   const reanchor = () => { if (open || deskWin) { clock.ok = false; resync(); } };
 
   // after a resize the lines move: re-centre the one being sung

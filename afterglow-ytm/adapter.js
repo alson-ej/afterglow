@@ -41,7 +41,7 @@
     artist = artist.replace(/\s+(?:&|x|×|feat\.?|ft\.?|and)\s+/gi, ", ").replace(/[、，]/g, ", ");
     return { title: title || d.title || "", artist };
   }
-  let last = null, lastAt = 0, settled = "", wait = { id: "", sig: "", since: 0, at: 0 };
+  let playing = "", last = null, lastAt = 0, settled = "", wait = { id: "", sig: "", since: 0, at: 0 };
   // A new song counts once its title and artist are there and have stopped changing; until then the previous answer stands.
   function ready(d, now) {
     if (settled === d.id) return true;
@@ -57,12 +57,25 @@
     lastAt = now;
     const d = ask();
     const v = video();
+    playing = d.list || "";
     if (!d.id || d.ad) return (last = null);
     if (!ready(d, now)) return last;
     const { title, artist } = tidy(d);
     const dur = v && Number.isFinite(v.duration) ? Math.round(v.duration * 1000) : 0;
     const img = String(d.art || "").replace(/=w\d+-h\d+/, "=w1200-h1200").replace(/\/(hq|mq|sd)?default\.jpg/, "/maxresdefault.jpg");
     return (last = { uri: "ytm:" + d.id, id: d.id, isVideo: !!d.type && d.type !== "MUSIC_VIDEO_TYPE_ATV", title, artist, artistUri: "", album: d.album || "", albumUri: "", dur, img, type: d.type });
+  }
+
+  // YouTube Music's bar often has both names, "マッチとピーナッツ - Match to Peanut", where the player only gives the English one
+  const OWN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
+  function ownTitle(t) {
+    if (!last || t.uri !== last.uri || OWN.test(t.title)) return "";
+    const bar = (document.querySelector("ytmusic-player-bar .title") || document.querySelector("ytmusic-miniplayer .title"))?.textContent.trim() || "";
+    const bare = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(bar) || /^(.+?)\s*[(（](.+)[)）]$/.exec(bar);
+    if (!m) return "";
+    const own = [m[1], m[2]].find((x) => OWN.test(x)), other = own === m[1] ? m[2] : m[1];
+    return own && bare(other) === bare(t.title) ? own.trim() : "";
   }
 
   /* ---------- events: songchange, onplaypause, onprogress ---------- */
@@ -193,7 +206,7 @@
     constructor(label, icon, onClick) { this.el = makeBtn(label, icon, onClick); navBox.appendChild(this.el); keepers[keepers.length - 1]?.(); keepers.forEach((k) => k()); }
   }
 
-  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, hostName: "YouTube Music (browser extension)",
+  window.__aglYTM = { Player, CosmosAsync, Platform: {}, Playbar: { Button: PlaybarButton }, Topbar: { Button: TopbarButton }, loadOpenCC, altNames, extraSources: [srcYTM], ytm: true, ownTitle, playingList: () => playing, hostName: "YouTube Music (browser extension)",
     saveReport: async (name, text) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
