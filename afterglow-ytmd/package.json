@@ -1,0 +1,20 @@
+{
+  "name": "afterglow-ytmd",
+  "productName": "Afterglow",
+  "version": "1.0.0",
+  "description": "Synced lyrics, album colours and listening stats for YouTube Music Desktop (ytmdesktop).",
+  "main": "main.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-packager . Afterglow --platform=win32 --arch=x64 --icon=icons/icon.ico --out=dist --overwrite --asar --ignore=^/dist --ignore=^/test"
+  },
+  "dependencies": {
+    "socket.io-client": "4.8.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.1"
+  }
+}

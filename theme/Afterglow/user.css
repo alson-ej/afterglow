@@ -1,0 +1,58 @@
+/* Afterglow theme: Spotify's own layout, made calm.
+   An album-tinted frame with clean rounded panels in it; colours come from the
+   Afterglow extension. No blur, no shadows, no remote files: nothing to slow it down. */
+
+/* ---------- frame and panels ---------- */
+/* everything outside the panels (top bar, gaps, playbar) is the tinted frame */
+body, .Root__top-container { background: var(--spice-sidebar) !important; }
+/* no drop shadows anywhere: depth comes from the frame colour */
+.main-card-card, .main-entityHeader-shadow, .main-entityHeader-image, .main-cardImage-image { box-shadow: none !important; }
+
+/* ---------- top bar ---------- */
+.Root__globalNav { background: transparent !important; }
+.main-globalNav-historyButtons, .main-globalNav-searchSection, .main-globalNav-contentRight { align-items: center !important; }
+.main-globalNav-searchSection input { box-shadow: none !important; }
+
+/* ---------- home: Spotify's recommendations in the same voice as the Now Playing card ---------- */
+.main-home-filterChipsContainer { display: none !important; }      /* All / Music / Podcasts / Audiobooks */
+.main-home-homeHeader { opacity: .5; }                              /* the album wash, softer */
+.main-shelf-shelf h2, .main-gridContainer-title h2 { font-size: 22px !important; font-weight: 750 !important; letter-spacing: -.02em !important; }
+.main-shelf-shelf { margin-bottom: 12px; }
+/* cards: no box, a rounded cover that lifts a little */
+.main-card-card { background: transparent !important; border-radius: 16px !important; transition: background-color .15s ease; }
+.main-card-card:hover { background: var(--spice-highlight) !important; }
+.main-cardImage-imageWrapper:not(.main-cardImage-circular), .main-cardImage-image:not(.main-cardImage-circular) { border-radius: 12px !important; }
+.main-card-imageContainer { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.main-card-card:hover .main-card-imageContainer { transform: translateY(-3px); }
+.main-card-cardTitle { font-weight: 650 !important; }
+/* the quick shortcuts at the top: soft tiles in the card colour */
+.view-homeShortcutsGrid-shortcut { background: var(--spice-highlight) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden; transition: background-color .15s ease; }
+.view-homeShortcutsGrid-shortcut:hover { background: var(--spice-highlight-elevated) !important; }
+.view-homeShortcutsGrid-name { font-weight: 650 !important; }
+
+/* ---------- library (left) ---------- */
+.main-yourLibraryX-listItem, .main-yourLibraryX-listItem > div { border-radius: 12px !important; }
+.main-yourLibraryX-header h1, .main-yourLibraryX-header h2 { font-weight: 750 !important; letter-spacing: -.02em; }
+
+/* ---------- now playing (right): the same cards as Home ---------- */
+.main-nowPlayingView-coverArtContainer, .main-nowPlayingView-coverArtVisualEnhancement { background: transparent !important; }
+.main-nowPlayingView-coverArtContainer img { border-radius: 16px !important; box-shadow: 0 22px 48px -22px rgba(var(--spice-rgb-button), .6); }
+.main-nowPlayingView-section { background: var(--spice-highlight) !important; border-radius: 20px !important; box-shadow: none !important; }
+.main-nowPlayingView-sectionHeader { font-weight: 750 !important; }
+/* lyrics preview: theme colours instead of Spotify's dark card */
+[style*="--lyrics-color-background"] {
+  --lyrics-color-background: var(--spice-highlight) !important;
+  --lyrics-color-active: var(--spice-text) !important;
+  --lyrics-color-passed: rgba(var(--spice-rgb-text), .72) !important;
+  --lyrics-color-inactive: rgba(var(--spice-rgb-text), .42) !important;
+  --lyrics-color-messaging: var(--spice-subtext) !important;
+}
+
+/* ---------- now playing bar ---------- */
+.Root__now-playing-bar, .main-nowPlayingBar-container, .main-nowPlayingBar-nowPlayingBar {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+.main-nowPlayingBar-left img { border-radius: 6px; }
+
+/* ---------- small things ---------- */
+::selection { background: rgba(var(--spice-rgb-button), .25); }

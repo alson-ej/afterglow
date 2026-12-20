@@ -1,0 +1,51 @@
+AFTERGLOW FOR YOUTUBE MUSIC
+===========================
+
+What you get
+------------
+- Full-screen synced lyrics with a slowly flowing background made from the album colours.
+  Lines light up in time with the song; songs with word timing light up word by word.
+- Lyrics from the AMLL library, YouTube Music itself, Musixmatch, Deezer, Kugou, QQ Music and LRCLIB. The best exact match is picked
+  automatically, and sources check each other so a wrong song's words are not shown.
+- The right font for every language (English, Chinese, Japanese, Korean, Thai, Arabic and more).
+- YouTube Music itself takes on the colours of the song that is playing.
+- Your top songs, artists and albums for the last 4 weeks, 6 months or year, with a 3x3, 4x4 or
+  5x5 cover collage you can copy or save as an image.
+
+
+Install (Windows, Chrome or Microsoft Edge), about 2 minutes
+------------------------------------------------------------
+1. Unzip this folder somewhere it can stay, for example Documents\Afterglow.
+   (Don't delete it later: the browser runs the extension from this folder.)
+2. Open the extensions page:
+     Chrome: type  chrome://extensions  in the address bar and press Enter
+     Edge:   type  edge://extensions    in the address bar and press Enter
+3. Turn on "Developer mode" (Chrome: top right; Edge: left side).
+4. Click "Load unpacked" and choose the Afterglow folder (the one with manifest.json in it).
+5. Open https://music.youtube.com (reload it if it was already open).
+
+Make it a Windows app (optional, recommended)
+---------------------------------------------
+With music.youtube.com open:
+  Chrome: menu (three dots) > Cast, save and share > Install page as app
+  Edge:   menu (three dots) > Apps > Install YouTube Music
+It then has its own window, Start menu entry and taskbar icon, and Afterglow works in it.
+
+
+Using it
+--------
+- Lyrics: the lines button in the player bar at the bottom, the lines button at the top, or Alt+L.
+- Stats:  the chart button at the top, or Alt+S.
+- Esc closes. Alt+[ and Alt+] move this song's lyrics later or earlier (add Shift for every song)
+  (for example with Bluetooth headphones).
+- Wrong or missing lyrics? Click the source button at the bottom right of the lyrics view to try
+  the next source. Your choice is remembered for that song.
+- Stats count every song played for 30 seconds or more (or half of a short song) from the day
+  you install. YouTube Music has no "top songs" list to read, so the first few days start small.
+  The counts stay on this computer.
+
+
+Updating
+--------
+Replace the files in the folder with the new ones, then click the reload arrow on Afterglow's
+card in the extensions page.

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Afterglow for YouTube Music",
+  "version": "1.0.0",
+  "description": "Synced lyrics in every language, a flowing album-colour background, an album-coloured YouTube Music, and your top songs with a shareable collage.",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["scripting", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": [
+    "https://music.youtube.com/*",
+    "https://lrclib.net/*",
+    "https://apic-appmobile.musixmatch.com/*",
+    "https://*.kugou.com/*",
+    "https://*.y.qq.com/*",
+    "https://*.deezer.com/*",
+    "https://translate.googleapis.com/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://music.youtube.com/*"], "js": ["bridge.js"], "world": "MAIN", "run_at": "document_start" },
+    { "matches": ["https://music.youtube.com/*"], "js": ["ytm.js", "adapter.js", "content.js"], "run_at": "document_idle" }
+  ]
+}
