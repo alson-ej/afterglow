@@ -1,0 +1,29 @@
+name: Something is wrong
+description: Lyrics missing or out of time, or something looks broken
+body:
+  - type: dropdown
+    id: version
+    attributes:
+      label: Which version?
+      options:
+        - Spotify
+        - YouTube Music in Chrome or Edge
+        - YouTube Music Desktop (ytmdesktop)
+    validations:
+      required: true
+  - type: input
+    id: song
+    attributes:
+      label: Song and artist
+      description: If it is about one song. A link is best.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report
+      description: "On the lyrics page: Fix > Save problem report. Read it before you paste it. Issues are public, and it names the songs that had problems."

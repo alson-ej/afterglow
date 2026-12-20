@@ -138,12 +138,32 @@
 
   /* ---------- the album-coloured look for ytmdesktop itself ---------- */
   // ytmdesktop's Settings > Appearance > Custom CSS points at a file we rewrite for every song.
-  let cssT = 0, lastCss = "";
+  let cssT = 0, lastCss = "", lastTheme = null;
+  // The Now Playing card on its home page. Only a style file reaches ytmdesktop's page, so the card is drawn with generated content.
+  const cssText = (s) => '"' + String(s || "").replace(/["\\<>\u0000-\u001f]/g, (ch) => "\\" + ch.charCodeAt(0).toString(16) + " ") + '"';
+  const HOME = "ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)>.background-gradient>#content-wrapper";
+  function heroCss(c, art) {
+    const t = Player.info();
+    if (!t?.title || !art) return "";
+    const font = 'Inter,"Segoe UI","Microsoft YaHei UI",sans-serif', x = "calc((100% - var(--ytmusic-content-width))/2", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;pointer-events:none;box-sizing:border-box";
+    return `/* now playing */
+${HOME}{position:relative;padding-top:236px !important}
+${HOME} ytmusic-section-list-renderer,${HOME} ytmusic-section-list-renderer>#header{position:static !important}
+${HOME}::before{content:${cssText(t.title)};${one};left:${x});top:18px;width:var(--ytmusic-content-width);height:192px;border-radius:24px;padding:72px 28px 0 206px;font:800 clamp(25px,2.7vw,40px)/1.25 ${font};letter-spacing:-.03em;color:#fff;background:radial-gradient(120% 150% at 0 0,color-mix(in srgb,${c.acc} 17%,transparent),transparent 62%),rgba(255,255,255,.06)}
+${HOME}::after{content:"";position:absolute;pointer-events:none;left:${x} + 22px);top:40px;width:148px;height:148px;border-radius:16px;background:url("${art}") center/cover rgba(255,255,255,.08);box-shadow:0 22px 48px -22px rgba(0,0,0,.75)}
+${HOME} ytmusic-section-list-renderer>#header::before{content:"Now playing";${one};left:${x} + 206px);top:64px;font:650 13px/1.4 ${font};color:${c.acc}}
+${HOME} ytmusic-section-list-renderer::before{content:${cssText(t.artist)};${one};left:${x} + 206px);top:calc(94px + clamp(25px,2.7vw,40px)*1.25);max-width:calc(var(--ytmusic-content-width) - 234px);font:550 16px/1.4 ${font};color:rgba(255,255,255,.66)}
+/* end */
+`;
+  }
+  // the next song of the same album has the same colours but another name
+  (handlers.songchange = handlers.songchange || []).push(() => { setTimeout(() => { if (lastTheme) writeTheme(lastTheme); }, 1500); });
   function writeTheme(c) {
+    lastTheme = c;
     const art = String(c.img || "").replace(/["\\\n]/g, "");
     const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
     const css = `/* Afterglow: album colours for YouTube Music Desktop. Rewritten for every song. */
-html:root{--ytmusic-general-background-a:${c.page};--ytmusic-general-background-c:${c.page};--ytmusic-brand-background-solid:${c.raised};--ytmusic-player-bar-background:rgba(${rgb(c.bar)},.78);--yt-spec-base-background:${c.page};--yt-spec-raised-background:${c.raised};--yt-spec-menu-background:${c.raised};--yt-spec-brand-background-solid:${c.page};--paper-slider-active-color:${c.acc};--paper-slider-knob-color:${c.acc}}
+html:root{--ytmusic-general-background-a:${c.page};--ytmusic-general-background-c:${c.page};--ytmusic-brand-background-solid:${c.raised};--ytmusic-player-bar-background:rgba(${rgb(c.bar)},.78);--yt-spec-base-background:${c.page};--yt-spec-raised-background:${c.raised};--yt-spec-menu-background:${c.raised};--yt-spec-brand-background-solid:${c.page};--paper-slider-active-color:${c.acc};--paper-slider-knob-color:${c.acc};--agl-acc:${c.acc}}
 /* the cover, softly blurred behind everything */
 html{background:${c.page} !important}body{background:transparent !important}
 body::before{content:"";position:fixed;inset:-12vmax;z-index:-1;pointer-events:none;background:${art ? `url("${art}") center/cover no-repeat,` : ""}${c.page};filter:blur(90px) saturate(1.5) brightness(.75);transform:translateZ(0)}
@@ -162,7 +182,8 @@ ytmusic-mealbar-promo-renderer,ytmusic-statement-banner-renderer,ytmusic-guide-s
 .ytMusicMiniPlayerProgressBar{--yt-sys-color-baseline--static-brand-red:${c.acc} !important;--yt-sys-color-baseline--static-magenta:${c.acc} !important}
 .ytMusicMiniPlayerProgressBar::-webkit-slider-thumb{background-color:${c.acc} !important}
 #progress-bar{--paper-slider-active-color:${c.acc} !important;--paper-slider-knob-color:${c.acc} !important}
-`;
+${c.home || ""}
+${heroCss(c, art)}`;
     if (css === lastCss) return;
     lastCss = css;
     clearTimeout(cssT);
@@ -251,6 +272,7 @@ ytmusic-mealbar-promo-renderer,ytmusic-statement-banner-renderer,ytmusic-guide-s
   window.__aglYTM = {
     Player, CosmosAsync, Platform: {}, loadOpenCC, altNames, extraSources: [srcYTM], writeTheme, lastfmTop, enrichArt,
     Playbar: { Button: NoButton }, Topbar: { Button: NoButton }, app: true,
-    hostName: "ytmdesktop (companion app)", saveReport: (name, text) => A.saveReport(name, text).then((ok) => { if (!ok) throw new Error("not saved"); }),
+    hostName: "ytmdesktop (companion app)", noDesk: true, // this app has its own mini lyrics
+    saveReport: (name, text) => A.saveReport(name, text).then((ok) => { if (!ok) throw new Error("not saved"); }),
   };
 })();

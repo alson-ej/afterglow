@@ -54,15 +54,28 @@
   #history .note{color:rgba(255,255,255,.65);font-size:13px}
   #history hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:18px 0 4px}
   /* mini mode: just the words, always on top */
-  #mini-exit{position:fixed;top:8px;right:8px;z-index:2147483300;width:30px;height:30px;border:0;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;display:none;place-items:center;cursor:pointer;opacity:0;transition:opacity .2s;-webkit-app-region:no-drag}
-  #mini-exit svg{width:13px;height:13px;fill:currentColor}
-  body.agl-mini #mini-exit{display:grid}
-  body.agl-mini:hover #mini-exit{opacity:1}
-  body.agl-mini #drag{height:100%}
-  body.agl-mini #help-btn,body.agl-mini #agl .agl-side,body.agl-mini #agl .agl-top,body.agl-mini #agl .agl-foot,body.agl-mini #agl .agl-win{display:none !important}
-  body.agl-mini #agl .agl-grid{display:block;padding:0 22px}
+  #mini{display:none}
+  body.agl-mini #mini{display:block;position:fixed;inset:0;z-index:2147483300}
+  body.agl-mini #drag{display:none}
+  #mini .m-art{position:absolute;left:0;top:0;height:100%;width:min(100vh,150px);object-fit:cover;background:rgba(255,255,255,.08);-webkit-app-region:drag;-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent);mask-image:linear-gradient(90deg,#000 62%,transparent)}
+  #mini .m-ctl{position:absolute;left:min(100vh,150px);right:0;top:0;bottom:0;display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;opacity:0;transition:opacity .18s}
+  #mini .m-ctl:hover,#mini .m-ctl:focus-within:has(:focus-visible){opacity:1}
+  #mini button{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-app-region:no-drag}
+  #mini button:hover{background:rgba(255,255,255,.16)}
+  #mini button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  #mini svg{width:15px;height:15px;fill:currentColor}
+  #mini [data-m=src]{display:block;flex:0 1 auto;min-width:0;width:auto;height:28px;margin:0 4px 0 auto;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.14);font:600 12px/28px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mini [data-m=src]:hover{background:rgba(255,255,255,.24)}
+  #mini [data-m=src]:disabled{opacity:.6;cursor:default}
+  #mini [data-m=src][hidden]{display:none}
+  #mini [data-m=src][hidden]+[data-m=full]{margin-left:auto}
+  @media (max-width:340px){#mini [data-m=prev],#mini [data-m=full]{display:none}}
+  body.agl-mini #agl .agl-lyr{transition:opacity .18s}
+  body.agl-mini:has(#mini .m-ctl:hover) #agl .agl-lyr,body.agl-mini:has(#mini .m-ctl :focus-visible) #agl .agl-lyr{opacity:0}
+  body.agl-mini #setup,body.agl-mini #help-btn,body.agl-mini #agl .agl-side,body.agl-mini #agl .agl-top,body.agl-mini #agl .agl-foot,body.agl-mini #agl .agl-win{display:none !important}
+  body.agl-mini #agl .agl-grid{display:block;padding:0 14px 0 calc(min(100vh,150px) + 10px)}
   body.agl-mini #agl .agl-lyr{-webkit-mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent);mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
-  body.agl-mini #agl .agl-line{font-size:clamp(19px,15vh,34px);margin:0 0 .5em;max-width:none}
+  body.agl-mini #agl .agl-line{font-size:clamp(17px,19vh,34px);margin:0 0 .5em;max-width:none}
 </style>
 </head>
 <body>

@@ -90,7 +90,7 @@
     togglePlay: () => { const b = ctl("PlayPause"); if (b) b.click(); else cmd("toggle"); },
     next: () => { const b = ctl("Next"); if (b) b.click(); else cmd("next"); },
     back: () => { const b = ctl("Previous"); if (b) b.click(); else cmd("prev"); },
-    playUri: (uri) => { const id = String(uri).split(":")[1]; if (id) location.assign("https://music.youtube.com/watch?v=" + encodeURIComponent(id)); },
+    playUri: (uri) => { const id = String(uri).split(":")[1]; if (!id) return; cmd("play", id); setTimeout(() => { if (ask().id !== id) location.assign("https://music.youtube.com/watch?v=" + encodeURIComponent(id)); }, 4000); },
     addEventListener: (n, f) => { (handlers[n] = handlers[n] || []).push(f); },
   };
 

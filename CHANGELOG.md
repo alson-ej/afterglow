@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 (2026-12-20)
+
+- Mini lyrics: a small window that stays on top of other programs, with the cover and, when you point at it, playback, lyrics source, full view and close. The ytmdesktop version's mini strip has the same look and buttons.
+- YouTube Music: a new Home with a card for the song that is playing, song tiles and even rows, also in ytmdesktop.
+- New motion: lines glide one after the other, the cover grows out of the player bar, songs change with a fade, full screen no longer jumps, and the mini lyrics roll from line to line. Follows Windows' setting for fewer animations.
+- A new logo: 夕, the character for evening, written with a brush so that it is also a bass clef, with the sun, cut once at the horizon, as its dot.
+- Credits: long Japanese labels stay on one line.
+- Spotify: the buttons at the top left (back, forward, Stats, light and dark, Marketplace) are one even row with the same size and look.
+- Medleys are found by their own name, by every singer's original name, and by their first songs.
+- Video: the song as a lyric video, in time with the words.
+- Card: a picture of the lines you pick, to copy or save.
+- The buttons at the bottom of the lyrics page no longer cover the player controls in a narrow window.
+
 ## 1.0.0 (2026-12-20)
 
 First public version.

@@ -9,6 +9,8 @@ What you get
   automatically, and sources check each other so a wrong song's words are not shown.
 - The right font for every language (English, Chinese, Japanese, Korean, Thai, Arabic and more).
 - YouTube Music itself takes on the colours of the song that is playing.
+- A new Home: a card for the song that is playing with its lyrics and controls, and tidier rows.
+- Mini lyrics: a small window that stays on top of other programs (Alt+D while Afterglow is open).
 - Your top songs, artists and albums for the last 4 weeks, 6 months or year, with a 3x3, 4x4 or
   5x5 cover collage you can copy or save as an image.
 

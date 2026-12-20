@@ -1,0 +1,22 @@
+AFTERGLOW FOR SPOTIFY
+=====================
+
+You need the Spotify desktop app (not the Microsoft Store version) and
+Spicetify: https://spicetify.app
+
+1. Unzip this folder.
+2. Open the folder, click the address bar at the top, type powershell and press Enter.
+3. Run ONE of these. Spotify restarts by itself.
+
+   Everything, with the theme:
+   powershell -ExecutionPolicy Bypass -File .\install-afterglow-theme.ps1
+
+   Everything, but keep your own theme:
+   powershell -ExecutionPolicy Bypass -File .\install-afterglow-lyrics.ps1
+
+Then press Alt+L in Spotify for the lyrics.
+
+To remove it and get your old theme back:
+   powershell -ExecutionPolicy Bypass -File .\uninstall-afterglow.ps1
+
+If Afterglow disappears after a Spotify update, run: spicetify backup apply

@@ -2,7 +2,7 @@
 // - Talks to ytmdesktop's Companion Server (http://127.0.0.1:9863) for what's playing and for play/pause/seek.
 // - Fetches lyrics for the window (lyrics services don't accept requests from web pages).
 // - Writes the album-coloured theme to a CSS file that ytmdesktop's "Custom CSS" setting watches.
-const { app, BrowserWindow, ipcMain, shell, clipboard, globalShortcut, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, clipboard, globalShortcut, Tray, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { io } = require("socket.io-client");
@@ -146,7 +146,7 @@ function createWindow() {
   win.once("ready-to-show", () => { if (!process.env.AGL_SELFTEST) win.show(); });
   const remember = () => {
     if (win.isMinimized()) return;
-    if (cfg.mini) cfg.miniBounds = win.getBounds();
+    if (cfg.mini) cfg.miniBox = win.getBounds();
     else { if (!win.isMaximized()) cfg.bounds = win.getBounds(); cfg.maximized = win.isMaximized(); }
     saveCfg();
   };
@@ -201,13 +201,13 @@ ipcMain.handle("agl:mini", (_e, on) => {
     if (!cfg.mini) fullBounds = win.isMaximized() ? null : win.getBounds();
     if (win.isMaximized()) win.unmaximize();
     if (win.isFullScreen()) win.setFullScreen(false);
-    win.setMinimumSize(300, 96);
-    const m = cfg.miniBounds || { width: 620, height: 150 };
+    win.setMinimumSize(300, 72);
+    const m = cfg.miniBox || { width: 420, height: 88 };
     win.setBounds({ ...win.getBounds(), ...m });
     win.setAlwaysOnTop(true, "floating");
     try { win.setTitleBarOverlay({ color: "#00000000", symbolColor: "#00000000", height: 1 }); } catch {}
   } else {
-    cfg.miniBounds = win.getBounds();
+    cfg.miniBox = win.getBounds();
     win.setAlwaysOnTop(false);
     win.setMinimumSize(640, 440);
     win.setBounds(fullBounds || cfg.bounds || { width: 1180, height: 760 });
@@ -242,7 +242,7 @@ function setupAccess() {
   const keys = [["CommandOrControl+Shift+L", () => togglePage("lyrics")], ["CommandOrControl+Shift+S", () => togglePage("stats")]];
   cfg.hotkeys = keys.filter(([k, f]) => { try { return globalShortcut.register(k, f); } catch { return false; } }).map(([k]) => k);
   try {
-    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "icons", "icon.png")).resize({ width: 16, height: 16 }));
+    tray = new Tray(path.join(__dirname, "icons", "icon.ico"));
     tray.setToolTip("Afterglow: Ctrl+Shift+L lyrics, Ctrl+Shift+S stats");
     tray.on("click", () => togglePage("lyrics"));
     tray.setContextMenu(Menu.buildFromTemplate([
@@ -269,7 +269,11 @@ function setupAccess() {
     }
   });
 }
-app.on("before-quit", () => { quitting = true; });
+// "Now playing" on ytmdesktop's home page is only true while Afterglow runs
+function dropNowPlaying() {
+  try { const s = fs.readFileSync(cssFile, "utf8"), n = s.replace(/\/\* now playing \*\/[\s\S]*?\/\* end \*\/\n?/g, ""); if (n !== s) fs.writeFileSync(cssFile, n); } catch {}
+}
+app.on("before-quit", () => { quitting = true; dropNowPlaying(); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 
 if (!app.requestSingleInstanceLock()) app.quit();

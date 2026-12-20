@@ -133,17 +133,39 @@
     b.onclick = () => setMini(true);
     win.prepend(b);
   }
-  const exit = document.createElement("button");
-  exit.id = "mini-exit";
-  exit.title = "Back to the full view (Alt+M)";
-  exit.innerHTML = '<svg viewBox="0 0 16 16"><path d="M9 1.5h5.5V7h-1.5V4.06L9.53 7.53 8.47 6.47l3.47-3.47H9V1.5zM1.5 9H3v2.94l3.47-3.47 1.06 1.06L4.06 13H7v1.5H1.5V9z"/></svg>';
-  exit.onclick = () => setMini(false);
-  document.body.appendChild(exit);
+  // the cover moves the window; pointing at the words shows the buttons (Windows gives no hover over a part that moves the window)
+  const bar = document.createElement("div");
+  bar.id = "mini";
+  const pic = (d) => `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
+  bar.innerHTML = `<img class="m-art" alt="" title="Drag to move"><div class="m-ctl">
+    <button data-m="prev" title="Previous"></button><button data-m="play" title="Play/Pause"></button><button data-m="next" title="Next"></button>
+    <button data-m="src" title="Try the next lyrics source"></button>
+    <button data-m="full" title="Back to the full window (Alt+M)">${pic("M9 1.5h5.5V7h-1.5V4.06L9.53 7.53 8.47 6.47l3.47-3.47H9V1.5zM1.5 9H3v2.94l3.47-3.47 1.06 1.06L4.06 13H7v1.5H1.5V9z")}</button>
+    <button data-m="close" title="Close (Afterglow stays in the tray)">${pic("M3.5 2.4 8 6.9l4.5-4.5 1.1 1.1L9.1 8l4.5 4.5-1.1 1.1L8 9.1l-4.5 4.5-1.1-1.1L6.9 8 2.4 3.5z")}</button></div>`;
+  document.body.appendChild(bar);
+  const real = (a) => root.querySelector(`[data-a="${a}"]`), M = (k) => bar.querySelector(`[data-m="${k}"]`);
+  bar.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-m]")?.dataset.m;
+    if (k === "full") setMini(false);
+    else if (k === "close") window.close();
+    else if (k) { real(k)?.click(); setTimeout(paint, 60); }
+  });
+  function paint() {
+    if (!mini) return;
+    for (const k of ["prev", "play", "next"]) { const h = real(k)?.innerHTML || ""; if (M(k)._h !== h) M(k).innerHTML = M(k)._h = h; }
+    const s = real("src"), name = (s?.textContent || "").replace(/^Lyrics:\s*/, "").replace(/\s*⇄\s*$/, "").split(" · ")[0].trim();
+    M("src").hidden = !name || !!s.closest("[hidden]"); if (M("src").textContent !== name) M("src").textContent = name;
+    M("src").disabled = !/⇄/.test(s?.textContent || "");
+    const art = root.querySelector(".agl-art img")?.getAttribute("src") || "", a = bar.querySelector(".m-art");
+    if ((a.getAttribute("src") || "") !== art) art ? a.setAttribute("src", art) : a.removeAttribute("src");
+  }
+  setInterval(paint, 500);
   let mini = false;
   async function setMini(on) {
     mini = on;
     document.body.classList.toggle("agl-mini", on);
     if (on) root.querySelector('.agl-top [data-page="lyrics"]')?.click();
+    paint();
     await A.mini(on);
     // the lyrics follow the active line by position: re-centre after the size change
     setTimeout(() => window.dispatchEvent(new Event("resize")), 60);

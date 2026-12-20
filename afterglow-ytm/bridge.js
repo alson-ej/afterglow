@@ -34,6 +34,10 @@
   document.addEventListener("agl-cmd", (e) => {
     try {
       const { name, arg } = JSON.parse(e.detail || "{}");
+      if (name === "play") { // inside the page, so nothing has to reload
+        document.querySelector("ytmusic-app").dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint: { watchEndpoint: { videoId: arg } } } }));
+        return;
+      }
       const p = player();
       if (!p) return;
       if (name === "seek") p.seekTo(arg, true);

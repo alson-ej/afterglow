@@ -28,14 +28,14 @@ def cut(start, end, new):
 
 
 # 1. header: use the YouTube Music adapter instead of Spicetify
-cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.0.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
+cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.1.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.0.0";
+  window.__afterglow = "1.1.0";
 
 """)
 
@@ -54,7 +54,7 @@ if TARGET == "app":
     const d = lastDesign, h = d.dom.h, c = Math.min(d.dom.c, 0.12);
     const t = (L, k) => Col.hex(Col.lch(L, c * k, h));
     const acc = Col.hex(Col.lch(0.78, Math.max(0.1, Math.min(d.acc.c * 1.1, 0.17)), d.acc.h));
-    S.writeTheme({ page: t(0.17, 0.5), bar: t(0.215, 0.5), raised: t(0.24, 0.5), acc, img: designFor });
+    S.writeTheme({ page: t(0.17, 0.5), bar: t(0.215, 0.5), raised: t(0.24, 0.5), acc, img: designFor, home: __HOME_CSS__ });
   }
 """)
 else:
@@ -69,13 +69,14 @@ else:
     const acc = Col.lch(0.78, Math.max(0.1, Math.min(d.acc.c * 1.1, 0.17)), d.acc.h);
     const page = t(0.17, 0.5), bar = t(0.215, 0.5), raised = t(0.24, 0.5), top = t(0.27, 0.55);
     themeStyle.textContent = `html:root{--ytmusic-general-background-a:${page};--ytmusic-general-background-c:${page};--ytmusic-brand-background-solid:${raised};--ytmusic-player-bar-background:${bar};--yt-spec-base-background:${page};--yt-spec-raised-background:${raised};--yt-spec-menu-background:${raised};--yt-spec-brand-background-solid:${page};--paper-slider-active-color:${Col.hex(acc)};--paper-slider-knob-color:${Col.hex(acc)};--agl-acc:${Col.hex(acc)}}
-body{background:linear-gradient(${top},${page} 520px) ${page} !important}
+body{background:linear-gradient(${top},${page}) 0 0/100% 520px no-repeat ${page} !important}
 ytmusic-player-page{background:transparent !important}
 .ytMusicMiniPlayerProgressBar{--yt-sys-color-baseline--static-brand-red:${Col.hex(acc)} !important;--yt-sys-color-baseline--static-magenta:${Col.hex(acc)} !important}
 .ytMusicMiniPlayerProgressBar::-webkit-slider-thumb{background-color:${Col.hex(acc)} !important}
 #progress-bar.ytmusic-player-bar,#progress-bar{--paper-slider-active-color:${Col.hex(acc)};--paper-slider-knob-color:${Col.hex(acc)}}
 html,body,ytmusic-app-layout,#nav-bar-background,#guide-wrapper,#mini-guide-background,ytmusic-miniplayer{transition:background-color .8s ease}`;
     if (!themeStyle.isConnected) document.head.appendChild(themeStyle);
+    ls.set("agl:yt:theme", themeStyle.textContent);
   }
 """)
 
@@ -88,8 +89,15 @@ cut("  /* ================= Spotify's own window buttons", "  /* ===============
 
 """)
 
-# 4b. no Spotify Home on YouTube Music
-cut("  /* ================= Afterglow Home", "  /* ================= entrances", "")
+# 4b. YouTube Music has its own home page: the extension puts a card on it, and both versions lay out its shelves
+import json
+def home_css(home):
+    c = re.sub(r"/\*.*?\*/\s*", "", (here / "ytm-home.css").read_text(encoding="utf-8"), flags=re.S)
+    return json.dumps(c.replace("$HOME", home).replace("$B", "ytmusic-browse-response"), ensure_ascii=False)
+if TARGET == "app":  # no script can run inside ytmdesktop's page: there the home page is recognised by its mood buttons
+    rep("__HOME_CSS__", home_css("ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)"))
+cut("  /* ================= Afterglow Home", "  /* ================= entrances",
+    "" if TARGET == "app" else (here / "ytm-home.js").read_text(encoding="utf-8").replace("__HOME_CSS__", home_css("html.agl-home ytmusic-browse-response#browse-page")))
 
 # 5. the Chinese converter is bundled with the extension
 cut("  const loadCC = () => ccP", "  let toS = null, toHK = null;", """  const loadCC = () => ccP || (ccP = S.loadOpenCC());
@@ -115,7 +123,7 @@ rep('"x-user-agent": "afterglow-lyrics (spicetify extension)"', '"x-user-agent":
 
 if TARGET == "app":
     # the whole window is Afterglow: it never closes, and the close button minimises nothing
-    rep("  function setOpen(v, p) {\n", "  function setOpen(v, p) {\n    if (!v && open) return; // the app window is always Afterglow\n")
+    rep("  function setOpen(v, p, toFull) {\n", "  function setOpen(v, p, toFull) {\n    if (!v && open) return; // the app window is always Afterglow\n")
 
 out = here / ("afterglow-ytmd/renderer/content.js" if TARGET == "app" else "afterglow-ytm/content.js")
 out.write_text(s, encoding="utf-8")

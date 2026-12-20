@@ -12,6 +12,27 @@ body, .Root__top-container { background: var(--spice-sidebar) !important; }
 .Root__globalNav { background: transparent !important; }
 .main-globalNav-historyButtons, .main-globalNav-searchSection, .main-globalNav-contentRight { align-items: center !important; }
 .main-globalNav-searchSection input { box-shadow: none !important; }
+/* top left: Back, Forward, then Stats, light/dark and Spicetify's own pages as one even row of small flat buttons */
+.main-globalNav-historyButtonsWrapper { gap: 2px !important; }
+.main-globalNav-historyButtonsWrapper > :first-child:not(.main-globalNav-historyButtons) { margin-inline-end: 22px; }
+.main-globalNav-historyButtons { gap: 2px !important; }
+.main-globalNav-historyButtons button, .Root__globalNav .custom-navlink {
+  display: inline-flex !important; align-items: center; justify-content: center; flex: none;
+  width: 32px !important; height: 32px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+  border-radius: 50% !important; background: transparent !important; color: var(--spice-subtext) !important; transform: none !important;
+  transition: background-color .15s ease, color .15s ease;
+}
+.main-globalNav-historyButtons button svg, .Root__globalNav .custom-navlink svg { width: 16px !important; height: 16px !important; }
+.Root__globalNav .custom-navlink :is(span, div) { display: flex !important; align-items: center; justify-content: center; width: 16px !important; height: 16px !important; margin: 0 !important; padding: 0 !important; }
+.main-globalNav-historyButtons button:not(:disabled):hover, .Root__globalNav .custom-navlink:hover { background: rgba(var(--spice-rgb-text), .08) !important; color: var(--spice-text) !important; }
+.main-globalNav-historyButtons button:not(:disabled):active, .Root__globalNav .custom-navlink:active { background: rgba(var(--spice-rgb-text), .14) !important; }
+.Root__globalNav .custom-navlink.main-globalNav-navLinkActive { color: var(--spice-button) !important; }
+.main-globalNav-historyButtons button:disabled { opacity: .35; }
+/* a little air between going back and forward and everything else */
+:not(.spicetify-topbar-button) + .spicetify-topbar-button { margin-inline-start: 12px; }
+/* with Afterglow's window buttons, Spotify's "..." menu isn't drawn: no empty slot for it, and the row starts above the Library title */
+body.agl-ownwin .main-globalNav-historyButtonsWrapper { padding-inline-start: 14px !important; }
+body.agl-ownwin .main-globalNav-historyButtonsWrapper > :first-child:not(.main-globalNav-historyButtons) { display: none; }
 
 /* ---------- home: Spotify's recommendations in the same voice as the Now Playing card ---------- */
 .main-home-filterChipsContainer { display: none !important; }      /* All / Music / Podcasts / Audiobooks */

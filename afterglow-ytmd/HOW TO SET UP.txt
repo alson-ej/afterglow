@@ -44,6 +44,7 @@ and ytmdesktop 2.1.0 has a bug that crashes it if that switch is left on for 5 m
 Afterglow's first screen (and its "?" button, top left) shows the path of a theme file.
 In ytmdesktop: Settings > Appearance > switch on "Custom CSS" and choose that file.
 Afterglow rewrites it for every song and ytmdesktop updates straight away.
+It also gives the Home page its new layout, with a card for the song that is playing.
 
 
 5. Bring in your listening history (optional)
@@ -59,8 +60,8 @@ Using it
 --------
 From anywhere (even inside ytmdesktop): Ctrl+Shift+L lyrics, Ctrl+Shift+S stats. Or click
 Afterglow's tray icon. Closing Afterglow's window keeps it in the tray; right-click the tray icon to quit.
-Inside Afterglow: Alt+L lyrics, Alt+S stats, Alt+M mini lyrics (a small always-on-top strip: drag it anywhere,
-hover it to get back), F11 full screen. Click any line to jump there; click a song in Stats to play it.
+Inside Afterglow: Alt+L lyrics, Alt+S stats, Alt+M mini lyrics (a small always-on-top strip: drag it by the
+cover, point at the words for play, lyrics source, full window and close), F11 full screen. Click any line to jump there; click a song in Stats to play it.
 Alt+[ and Alt+] move this song's lyrics later/earlier; add Shift for every song (Bluetooth headphones).
 Aあ button (or Alt+T): show the lyrics romanised (pinyin, romaji, Korean romanisation) and/or
 translated into your language, under each line. Translation uses Google Translate.
