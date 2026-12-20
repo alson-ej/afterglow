@@ -1,4 +1,4 @@
-// Afterglow 1.1.0: synced lyrics, listening stats, credits and album-art colours for Spicetify.
+// Afterglow 1.1.1: synced lyrics, listening stats, credits and album-art colours for Spicetify.
 // Lyrics: Spotify's lyrics button, the speech-bubble buttons, or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 // Lyrics come from Musixmatch, Deezer, Kugou, QQ Music, LRCLIB and Spotify; the best exact match is picked automatically.
 (function Afterglow() {
@@ -8,7 +8,7 @@
     return;
   }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.0";
+  window.__afterglow = "1.1.1";
 
   /* ================= styles ================= */
   const css = `
@@ -2864,7 +2864,7 @@ p.wrap{white-space:normal;text-wrap:balance}
 p.l{text-align:left;transform-origin:0 0}p.r{text-align:right;transform-origin:100% 0}
 .b{opacity:.66;font-weight:600}.b.on{opacity:1}
 p.wait{opacity:.66}
-.ph,.wd{display:inline-block}.ph{max-width:100%}.wd{white-space:nowrap}
+.ph,.wd{display:inline-block}.ph{max-width:100%}p:not(.wrap) .ph{width:max-content;max-width:none}.wd{white-space:nowrap}
 .w{display:inline-block;white-space:pre-wrap}
 .lit .w{color:transparent;background:linear-gradient(90deg,#fff 0 46%,rgba(255,255,255,var(--un)) 54% 100%) 100% 0/235% 100% no-repeat;-webkit-background-clip:text;background-clip:text}
 nav{position:fixed;inset:0 10px 2px calc(var(--art) + 2px);z-index:2;display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .2s}
@@ -3072,9 +3072,11 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
         if (deskWin !== w) return;
         deskWin = d = cur = null;
         el.desk.classList.remove("lit");
+        document.documentElement.classList.remove("agl-mini-on");
         if (!open) stopClock();
       });
       el.desk.classList.add("lit");
+      document.documentElement.classList.add("agl-mini-on");
       if (!open) startClock();
       w.requestAnimationFrame(tick);
     }
@@ -5390,12 +5392,18 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
   } catch {}
   const entryCss = document.createElement("style");
   entryCss.textContent = '[data-testid="lyrics-button"]{display:none !important}'; // Spotify's own, which would only open this again
+  // Spotify's miniplayer button opens the mini lyrics instead, and is lit while they are open
+  if (canDesk) entryCss.textContent += 'html.agl-mini-on [data-testid="pip-toggle-button"],html.agl-mini-on [data-testid="pip-toggle-button"] svg{color:var(--spice-button,#1ed760) !important;fill:currentColor !important}';
   document.head.appendChild(entryCss);
   document.addEventListener("click", (e) => {
     if (e.target.closest?.('[data-testid="lyrics-button"]')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       toggle("lyrics");
+    } else if (canDesk && e.target.closest?.('[data-testid="pip-toggle-button"]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      Desk.toggle();
     } else if (e.target.closest?.('[data-testid="fullscreen-mode-button"]')) {
       // Spotify's full-screen view: show Afterglow full screen instead
       e.preventDefault();

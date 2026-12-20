@@ -1,7 +1,7 @@
 {
   "name": "afterglow-ytmd",
   "productName": "Afterglow",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Synced lyrics, album colours and listening stats for YouTube Music Desktop (ytmdesktop).",
   "main": "main.js",
   "private": true,

@@ -22,9 +22,11 @@ The **Video** tab plays the song as a lyric video. Every line gets its own scene
 
 ## Mini lyrics (all versions)
 
-A small window that stays on top of other programs, with the cover, the line being sung and the next line. Point at it for previous, play, next, the lyrics source (click to try the next one), the full view and close. Resize it and the words resize too; it remembers its size.
+A small window that stays on top of other programs, with the cover, the line being sung and the next line. Resize it and the words resize too.
 
-In Spotify, Chrome and Edge, open it with the button next to full screen or `Alt+D`. It has a thin title bar, and Spotify's own miniplayer uses the same kind of window, so only one of the two can be open. In the ytmdesktop version it is `Alt+M`; drag it by the cover.
+- **Spotify**: open it with Spotify's miniplayer button next to the volume, the button next to full screen on the lyrics page, or `Alt+D`. Point at it for previous, play, next, the lyrics source (click to try the next one), the full view and close. It replaces Spotify's own miniplayer.
+- **Chrome and Edge**: open it with the button next to full screen, or `Alt+D` while Afterglow is open. Point at it for the browser's own buttons: previous, play, next, back to the tab and close. Change the lyrics source on the lyrics page.
+- **ytmdesktop**: `Alt+M`. It has the same buttons as in Spotify; drag it by the cover.
 
 ## Lyric cards (all versions)
 

@@ -28,14 +28,14 @@ def cut(start, end, new):
 
 
 # 1. header: use the YouTube Music adapter instead of Spicetify
-cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.1.0 for YouTube Music: synced lyrics, listening stats and album-art colours.
+cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.1.1 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 300); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.1.0";
+  window.__afterglow = "1.1.1";
 
 """)
 
@@ -98,6 +98,10 @@ if TARGET == "app":  # no script can run inside ytmdesktop's page: there the hom
     rep("__HOME_CSS__", home_css("ytmusic-browse-response#browse-page:has(>.background-gradient>#content-wrapper>ytmusic-section-list-renderer>#header>ytmusic-chip-cloud-renderer)"))
 cut("  /* ================= Afterglow Home", "  /* ================= entrances",
     "" if TARGET == "app" else (here / "ytm-home.js").read_text(encoding="utf-8").replace("__HOME_CSS__", home_css("html.agl-home ytmusic-browse-response#browse-page")))
+
+# 4c. the browser extension draws its mini lyrics in the browser's video window, which has no address bar
+if TARGET != "app":
+    cut("  /* ================= desktop lyrics =", "  /* ================= lyric video =", (here / "ytm-mini.js").read_text(encoding="utf-8"))
 
 # 5. the Chinese converter is bundled with the extension
 cut("  const loadCC = () => ccP", "  let toS = null, toHK = null;", """  const loadCC = () => ccP || (ccP = S.loadOpenCC());

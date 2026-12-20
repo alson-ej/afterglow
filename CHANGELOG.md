@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-20)
+
+- Chrome and Edge: the mini lyrics have no address bar any more. The browser shows its own buttons when you point at them.
+- Spotify: the miniplayer button next to the volume opens Afterglow's mini lyrics.
+- Mini lyrics: long Chinese and Japanese lines no longer wrap when they would fit on one row.
+
 ## 1.1.0 (2026-12-20)
 
 - Mini lyrics: a small window that stays on top of other programs, with the cover and, when you point at it, playback, lyrics source, full view and close. The ytmdesktop version's mini strip has the same look and buttons.
