@@ -1,4 +1,4 @@
-// Afterglow 1.2.2: synced lyrics, listening stats, credits and album-art colours for Spicetify.
+// Afterglow 1.2.3: synced lyrics, listening stats, credits and album-art colours for Spicetify.
 // Lyrics: Spotify's lyrics button, the speech-bubble buttons, or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 // Lyrics come from Musixmatch, Deezer, Kugou, QQ Music, LRCLIB and Spotify; the best exact match is picked automatically.
 (function Afterglow() {
@@ -18,7 +18,7 @@
     return;
   }
   if (window.__afterglow) return;
-  window.__afterglow = "1.2.2";
+  window.__afterglow = "1.2.3";
 
   /* ================= styles ================= */
   const css = `
@@ -186,6 +186,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-line.active{opacity:1;scale:1;--agl-un:.4}
 .agl-line:not(.active):hover{opacity:.75}
 .agl-line .w{display:inline-block;white-space:pre-wrap}
+.agl-line:is([lang^=zh],[lang=ja]):not(.anywrap) .w{white-space:pre}
 .agl-line.active .w{color:transparent;background:linear-gradient(90deg,#fff 0 46%,rgba(255,255,255,var(--agl-un,.4)) 54% 100%) 100% 0/235% 100% no-repeat;-webkit-background-clip:text;background-clip:text}
 .agl-line.active .w.on{background-position:0 0}
 .agl-line.active .w.long.on{transform:translateY(-.045em);text-shadow:0 0 .45em rgba(255,255,255,.42)}
@@ -295,16 +296,14 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .vd-stage{position:absolute;inset:0;overflow:hidden;contain:strict}
 .vd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:13vh 8vw 11vh}
 .vd .w{display:inline-block;white-space:pre-wrap}
+.vd-l:is([lang^=zh],[lang=ja]) .w{white-space:pre}
 .vd-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.12em;width:max-content;max-width:100%}
 .vd-l{font-weight:900;line-height:1.12;letter-spacing:-.02em;text-wrap:balance;max-width:100%}
 #agl .vd-l:is([lang^=zh],[lang=ja]){line-height:1.16;letter-spacing:.02em}
 #agl .vd-l:is([lang^=zh],[lang=ja]) .ph{max-width:none}
-/* a thin outline: the letters minus their own inside, so crossing strokes don't show as text-stroke would */
-/* per word, so that a word fading in is already an outline */
-.vd .o{opacity:.92}
-.vd .o .w,.vd>.o{filter:url(#agl-line)}
-.vd>.o .w{filter:none}
-.vd .s{font-size:.5em;letter-spacing:.01em}
+/* a line in the cover's colour */
+.vd .c{color:var(--vd-c,#fff)}
+.vd .s{font-size:.54em;letter-spacing:.01em}
 .vd.cols{align-items:flex-start;justify-content:flex-end}
 .vd.cols.mid{align-items:center;justify-content:center}
 .vd.cols .vd-b{writing-mode:vertical-rl;max-width:none;gap:.1em}
@@ -324,7 +323,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .vd.still .vd-l{font-weight:500;line-height:1.4;letter-spacing:0}
 .vd.still:not(.cols) .vd-b{align-items:center;text-align:center;gap:.5em}
 #agl .vd.still.cols .vd-l{letter-spacing:.22em;line-height:1.8}
-.vd.still.cols .vd-l+.vd-l{margin-inline-start:2.2em}
+.vd.still.cols .vd-l+.vd-l:not(.as){margin-inline-start:2.2em}
 /* drift: a page of type in different sizes, stepping across */
 .vd.drift .vd-l{font-weight:600}
 .vd.drift:not(.cols) .vd-l:lang(en),.vd.drift:not(.cols) .vd-l:not([lang]){font-style:italic}
@@ -332,17 +331,22 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .vd.poster .vd-b{gap:0}
 .vd.poster .vd-l{width:max-content;max-width:none;line-height:1;white-space:nowrap;letter-spacing:-.04em;word-spacing:.12em}
 #agl .vd.poster:not(.cols) .vd-l:is([lang^=zh],[lang=ja],[lang=ko]){line-height:1.1;letter-spacing:-.01em}
-/* echo: the line once solid, the rest of the wall in outline */
+/* echo: the line once in full, the rest of the wall faint */
 .vd.echo:not(.two){padding:0}
 .vd.echo .vd-b{align-items:center;gap:0}
 .vd.echo .vd-l{max-width:none;white-space:nowrap;line-height:1.1}
-.vd.echo .o{opacity:.5}
-.vd.echo .o.far{opacity:.26}
+.vd.echo .o{opacity:.2;color:var(--vd-c,#fff)}
+.vd.echo .o.far{opacity:.1}
 .vd.echo .vd-l{word-spacing:.08em}
 /* chorus: the line small, its word huge behind it */
 .vd-big{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-#agl .vd-big>div{font-weight:900;white-space:nowrap;line-height:1.1;letter-spacing:-.02em;filter:url(#agl-line);opacity:.5}
+#agl .vd-big>div{font-weight:900;white-space:nowrap;line-height:1.1;letter-spacing:-.02em;color:var(--vd-c,#fff);opacity:.15}
 .vd.hero .vd-b{align-items:center;text-align:center}
+/* chorus: its main word in the cover's colour, on a row (or column) of its own */
+.vd.hero .vd-l:has(.key){line-height:1.25;text-align:center}
+.vd.hero .ph:has(.key){display:block;max-width:none}
+.vd.hero .key{display:block;color:var(--vd-c,#fff);line-height:1.02;white-space:nowrap;letter-spacing:-.03em}
+.vd.hero.cols .key{letter-spacing:0;line-height:1.12}
 /* two people at once */
 .vd.two .vd-b{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between;align-items:center;gap:4vw}
 .vd.two .turn{flex-direction:row-reverse}
@@ -1796,21 +1800,40 @@ body.agl-fs #agl-winbtns{display:none}`;
   };
   const OPEN = /^[(\[{（【「『“‘《〈〔]+$/;
   const JA_PRE = /^(あの|この|その|どの|あんな|こんな|そんな|どんな)$/;
+  // The browser's word splitter cuts Japanese endings (抱|き|しめ|たい) and Cantonese words (點|解) apart, so its cuts are only suggestions:
+  // these two decide which of them fall between whole words. b: the piece before the cut, a: the piece after it, last: nothing follows a, n: characters since the last break.
+  // second halves of verbs like 溢れ出す, 走り続ける, 降り始める
+  const JA_VERB2 = /^[出続始終合込切抜返直過去付上下回立尽果掛取入残]/u;
+  function cutJa(b, a) {
+    if (JA_PRE.test(b) || /^[おご]$/u.test(b)) return false; // あの日, お母さん
+    if (/[っッ]$/u.test(b)) return false; // 真っ白
+    if (/^[ぁ-んー]+$/u.test(a)) return JA_PRE.test(a) || (/[をはがへ]$/u.test(b) && [...a].length > 1 && !/^(から|まで|ない|なく|ある|さえ|ね|よ)/.test(a)) || ([...a].length > 3 && !/^(しま|いる|いた|くれ|くだ|なか|られ|させ|ませ|まし|でし|だっ|だろ|ながら|じゃ|ちゃ|けれ|ばか|だけ|から|より)/.test(a)); // endings and particles stay with their word
+    if (JA_VERB2.test(a) && /[いきぎしちじびみりえけげせてれめべね]$/u.test(b) && !/^(て|で|に|へ|ね|え)$/u.test(b) && !/[てでにへ]$/u.test(b)) return false;
+    return !(/^\p{Script=Han}$/u.test(b) && /^\p{Script=Han}/u.test(a)); // one lone character is half a word
+  }
+  const ZH_HEAD = /^[不沒没無无未唔冇很好太最更這这那呢嗰每再在喺我你妳您他她它佢為为把將将被讓让給给對对向從从和與与跟同到有是係点點而仲還还就都也又已曾要想會会能可一兩两幾几半第]$/u; // leans on what follows
+  const ZH_TAIL = /^[的地得嘅了著着過过咗緊紧住到哋們们嘢啦喇呀啊嗎吗呢吧咩㗎架囉嘛喎個个條条次遍天年人心裡裏里中上下前後后面邊边度樣样嚟來来去起出入開开完好見见]/u; // leans on what came before
+  function cutZh(b, a, last, n) {
+    const one = (x) => [...x].length === 1, who = /^[我你妳您他她它佢]$/u;
+    if (one(a) && (last || ZH_TAIL.test(a))) return false; // and never one character alone on the last row
+    if (n < 2 || /([另每這这那嗰]|另一)$/u.test(b)) return false;
+    if (one(b) && n > 1 && ((who.test(b) && !one(a)) || /^[的地嘅]$/u.test(b) || ((who.test(a) || /^[不沒没無无唔冇]/u.test(a)) && !ZH_HEAD.test(b)))) return true;
+    if (one(b) && (ZH_HEAD.test(b) || one(a))) return false;
+    return !(one(a) && /[一兩两幾几呢]$/u.test(b));
+  }
   // character offsets inside a phrase where a line may break
   function breakPoints(str, lang) {
     const sg = segmenter(lang);
     if (!sg) return null;
     const segs = [...sg.segment(str)], set = new Set();
+    let cut = 0;
     for (let i = 1; i < segs.length; i++) {
       const sgm = segs[i], prev = segs[i - 1].segment;
       if (!sgm.isWordLike && !OPEN.test(sgm.segment)) continue; // punctuation stays with the word before it
       if (/^\u00a0+$/.test(prev)) continue; // "- Live" and "/ ..." stay in one piece
       if (OPEN.test(prev)) continue; // an opening bracket stays with the word after it
-      if (lang === "ja") {
-        if (JA_PRE.test(prev)) continue; // あの / この / その stay with the word they point at
-        if (!JA_PRE.test(sgm.segment) && /^[\u3041-\u309f\u30fc]{1,3}$/.test(sgm.segment)) continue; // particles (の は が を…) stay with their word
-      }
-      set.add(sgm.index);
+      if (lang === "ja" ? !cutJa(prev, sgm.segment) : lang === "zh" && !cutZh(prev, sgm.segment, !segs.slice(i + 1).some((x) => x.isWordLike), sgm.index - cut)) continue;
+      set.add((cut = sgm.index));
     }
     return set;
   }
@@ -1823,6 +1846,25 @@ body.agl-fs #agl-winbtns{display:none}`;
       if (rd) { out.push({ text: rd[1], ruby: rd[2] }); continue; }
       if (/^\s+$/.test(part)) { if (out.length) out[out.length - 1].space = true; continue; }
       for (const ch of Array.from(part)) out.push({ text: ch });
+    }
+    return out;
+  }
+  // Some services time a whole phrase as one "word", which could then only break anywhere. Cut it into real words, each with its share of the time.
+  function wholeWords(ws, lang) {
+    if (!ws?.length || !/^(zh|ja)$/.test(lang)) return ws;
+    const out = [];
+    for (let i = 0; i < ws.length; ) {
+      let j = i;
+      while (j < ws.length - 1 && !ws[j].space && !/\s$/.test(ws[j].text)) j++; // up to the next space
+      const run = ws.slice(i, j + 1), br = breakPoints(run.map((w) => w.text).join(""), lang) || new Set();
+      let off = 0;
+      for (const w of run) {
+        const n = w.text.length, at = [0, ...[...br].map((b) => b - off).filter((b) => b > 0 && b < n).sort((a, b) => a - b), n];
+        if (at.length === 2) out.push(w);
+        else for (let k = 1; k < at.length; k++) out.push({ ...w, text: w.text.slice(at[k - 1], at[k]), t: w.t + (w.d * at[k - 1]) / n, d: (w.d * (at[k] - at[k - 1])) / n, space: k === at.length - 1 ? w.space : false });
+        off += n;
+      }
+      i = j + 1;
     }
     return out;
   }
@@ -2293,6 +2335,8 @@ body.agl-fs #agl-winbtns{display:none}`;
         const host = alts ? d.appendChild(Object.assign(document.createElement("span"), { className: "va" })) : d;
         setLang(d, it.text, sl);
         const lang = (d.lang || sl || "").split("-")[0];
+        it.words = wholeWords(it.words, lang);
+        for (const a of [...(alts || []), ...(it.echo ? [it.echo] : [])]) if (a.words) a.words = wholeWords(a.words, lang);
         if (!it.words?.length) {
           // no real word timing: light the whole line at once rather than guess where each word falls
           it.words = null;
@@ -2309,10 +2353,10 @@ body.agl-fs #agl-winbtns{display:none}`;
         }
         // background vocals: smaller, under the main line, lit on their own timing
         if (it.bg?.words?.length) {
-          it.bg0 = it.bg.words;
+          it.bg0 = wholeWords(it.bg.words, lang);
           const b = document.createElement("span");
           b.className = "bgv";
-          const bw = it.bg.words.map((w) => ({ ...w, on: false }));
+          const bw = it.bg0.map((w) => ({ ...w, on: false }));
           addWords(bw, b);
           d.appendChild(b);
           if (it.words) it.words = it.words.concat(bw);
@@ -3105,6 +3149,7 @@ p.l{text-align:left;transform-origin:0 0}p.r{text-align:right;transform-origin:1
 p.wait{opacity:.66}
 .ph,.wd{display:inline-block}.ph{max-width:100%}p:not(.wrap) .ph{width:max-content;max-width:none}.wd{white-space:nowrap}
 .w{display:inline-block;white-space:pre-wrap}
+p:is([lang^=zh],[lang=ja]) .w{white-space:pre}
 .lit .w{color:transparent;background:linear-gradient(90deg,#fff 0 46%,rgba(255,255,255,var(--un)) 54% 100%) 100% 0/235% 100% no-repeat;-webkit-background-clip:text;background-clip:text}
 nav{position:fixed;inset:0 10px 2px calc(var(--art) + 2px);z-index:2;display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .2s}
 nav>*{translate:0 9px;transition:background .15s,opacity .15s,scale .35s var(--sp),translate .25s ease}
@@ -3325,11 +3370,11 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
   /* ================= lyric video ================= */
   // The song as a lyric video. Each song gets one look, from how fast it is sung and the colours of its cover:
   //   still   slow, quiet cover      one or two light serif lines with a lot of air
-  //   ink     slow or medium         small solid lines beside large outlined ones, building up and clearing together
+  //   ink     slow or medium         small white lines beside large ones in the cover's colour, clearing together
   //   drift   medium, vivid cover    serif lines in different sizes, stepping across the screen
   //   poster  fast, vivid cover      a heavy block where every line is as wide as the next
-  //   echo    fast, quiet cover      one line, repeated in outline above and below
-  // A chorus line stands alone with its main word huge behind it. Chinese and Japanese run in columns from the right.
+  //   echo    fast, quiet cover      one line, repeated faintly above and below
+  // A chorus line stands alone around its main word. Chinese and Japanese run in columns from the right.
   const VFONT = { latin: ["v-serif", '"Source Serif 4"'], "zh-Hant": ["v-hk", '"Noto Serif HK"'], "zh-Hans": ["v-sc", '"Noto Serif SC"'], ja: ["v-jp", '"Noto Serif JP"'], ko: ["v-kr", '"Noto Serif KR"'] };
   Object.assign(FONT_URL, {
     "v-serif": "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap",
@@ -3353,9 +3398,29 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     const SMALL = new Set("the and that this with you your for from but not are was were have has had what when where they them then than will just all its it's i'm into over".split(" "));
     function keyWord(text, lang) {
       let words;
-      try { words = [...new Intl.Segmenter(lang || "en", { granularity: "word" }).segment(text)].filter((x) => x.isWordLike).map((x) => x.segment); } catch { words = text.split(/[\s,.!?]+/); }
-      const ok = words.filter((x) => !SMALL.has(x.toLowerCase()) && [...x].length <= 12), w = (x) => Math.min(weight(x), 9);
+      const lg = (lang || "").split("-")[0], cuts = /^(zh|ja)$/.test(lg) && pieces({ text, el: { lang } });
+      if (cuts) words = cuts;
+      else try { words = [...new Intl.Segmenter(lang || "en", { granularity: "word" }).segment(text)].filter((x) => x.isWordLike).map((x) => x.segment); } catch { words = text.split(/[\s,.!?]+/); }
+      const ok = words.filter((x) => !SMALL.has(x.toLowerCase()) && [...x].length <= 12), w = (x) => Math.min(weight(x), 9) + (lg === "ja" && HAN.test(x) ? 3 : 0);
       return ok.reduce((a, b) => (w(b) >= w(a) ? b : a), ok[0] || "");
+    }
+    // a line's whole words, and whether two lines are built alike: 風吹過山 / 雨打過窗, 帶我飛過海洋 / 帶我走過沙漠, "I was the sea" / "I was the shore"
+    function pieces(it) {
+      const lg = langAt(it).split("-")[0], ps = it.text.trim().split(/\s+/).filter((x) => norm(x));
+      return /^(zh|ja)$/.test(lg) ? ps.flatMap((p) => { const c = [0, ...(breakPoints(p, lg) || []), p.length]; return c.slice(1).map((n, i) => p.slice(c[i], n)); }) : ps;
+    }
+    function alike(x, y) {
+      if (!x?.text || !y?.text || langAt(x) !== langAt(y) || x.alts || y.alts) return false;
+      const a = pieces(x).map(norm), b = pieces(y).map(norm), cjk = /^(zh|ja)/.test(langAt(x));
+      const p = cjk ? [...a.join("")] : a, q = cjk ? [...b.join("")] : b, n = Math.min(p.length, q.length), far = Math.abs(p.length - q.length);
+      if (n < (cjk ? 3 : 2) || far > 1) return false;
+      let same = 0, head = 0, tail = 0;
+      for (let i = 0; i < n; i++) if (p[i] === q[i]) same++;
+      while (head < n && p[head] === q[head]) head++;
+      while (tail < n && p.at(-1 - tail) === q.at(-1 - tail)) tail++;
+      if (Math.max(head, tail) >= 2 && Math.max(head, tail) >= n * 0.3) return true; // begins or ends the same
+      if (far) return false;
+      return same >= n * (cjk ? 0.25 : 0.4) || (cjk && a.length > 1 && a.length === b.length && a.every((w, i) => w.length === b[i].length)); // or the same words' lengths, in the same order
     }
     const ROOM = { ink: [4, 100], drift: [3, 84], poster: [4, 110], still: [2, 60], echo: [1, 999] };
     function planFor(list) {
@@ -3369,9 +3434,16 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       list.forEach((it, i) => {
         if (!it.text) { p = null; return; }
         const k = norm(it.text), w = weight(it.text), kind = it.alts ? "two" : w <= 40 && (all ? times[k] === most && most > 2 : times[k] > 1) ? "hero" : "verse", up = upright(it);
-        const joins = p && kind === "verse" && p.kind === "verse" && p.up === up && p.at.length < ROOM[look][0] && room + w <= ROOM[look][1] && it.t - prev.t < 9000;
+        // two lines built alike stay on one page: if only the first would fit, both go to the next
+        const mate = list[i + 1], split = p && kind === "verse" && p.kind === "verse" && ROOM[look][0] > 1 && !alike(prev, it) && alike(it, mate) && (p.at.length + 2 > ROOM[look][0] || room + w + weight(mate.text) > ROOM[look][1]);
+        const joins = !split && p && kind === "verse" && p.kind === "verse" && p.up === up && p.at.length < ROOM[look][0] && room + w <= ROOM[look][1] && it.t - prev.t < 9000;
         if (!joins) { pages.push((p = { kind, up, at: [], n: pages.length })); room = 0; }
         p.at.push(i); room += w; prev = it; pageOf[i] = p;
+      });
+      // v: which of a look's arrangements a page gets. The next one each time, but the same again for a page built like the one before
+      pages.forEach((p, n) => {
+        const o = pages[n - 1];
+        p.v = !o ? 0 : o.kind === p.kind && o.at.length === p.at.length && p.at.every((i, k) => alike(list[o.at[k]], list[i])) ? o.v : o.v + 1;
       });
     }
     function clear() { if (sc) for (const a of sc.anims) a.cancel(); sc = null; el.stage.textContent = ""; }
@@ -3393,28 +3465,21 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       ok(lo);
       return lo;
     }
-    // how words arrive: [frames, shortest, longest]. Nothing grows or shrinks.
-    const IN = {
-      ink: [[{ opacity: 0 }, { opacity: 1 }], 160, 320],
-      still: [[{ opacity: 0, transform: "translateY(.16em)" }, { opacity: 1, transform: "none" }], 700, 1100],
-      drift: [[{ opacity: 0, transform: "translateX(-.4em)" }, { opacity: 1, transform: "none" }], 320, 560],
-      poster: [[{ clipPath: "inset(100% -20% -10% -20%)", transform: "translateY(.35em)" }, { clipPath: "inset(-20% -20% -20% -20%)", transform: "none" }], 130, 240],
-      echo: [[{ opacity: 0 }, { opacity: 1 }], 90, 160],
-      calm: [[{ opacity: 0 }, { opacity: 1 }], 160, 320],
-    };
+    // how words arrive: [how far they float in, in em; shortest, longest]. Always longer than a syllable, so that one word is still settling while
+    // the next comes in and the line moves as one. Only opacity and transform: the graphics card does those by itself, without repainting.
+    const IN = { ink: [0.24, 620, 900], still: [0.16, 1000, 1500], drift: [0.32, 760, 1100], poster: [0.4, 520, 760], echo: [0.14, 420, 620] };
+    const FADE = [{ opacity: 0 }, { opacity: 1 }], FLOAT = "cubic-bezier(.22,.8,.24,1)";
+    // up from below; columns come down the way they are read, and drift comes in from the side
+    const from3 = (kind, cols) => { const d = IN[kind][0]; return cols ? `translate3d(0,${-d}em,0)` : kind === "drift" ? `translate3d(${-d}em,0,0)` : `translate3d(0,${d}em,0)`; };
     function bring(host, ws, it, kind) {
-      const [f, a, b] = IN[calm.matches ? "calm" : kind], t0 = sc.t0;
-      // no word timing: the whole line comes in at once, not a guess at each word
-      if (!ws) return host.querySelectorAll(".ph").forEach((p) => play(p, f, { delay: it.t - LEAD - t0, duration: b, easing: EASE }));
+      const [, a, b] = IN[kind], t0 = sc.t0, f = calm.matches ? FADE : [{ opacity: 0, transform: from3(kind, !!host.closest(".cols")) }, { opacity: 1, transform: "translate3d(0,0,0)" }];
+      // no word timing: the whole line comes in as one soft wave, not a guess at each word
+      if (!ws) return [...host.querySelectorAll(".wd")].forEach((p, i) => play(p, f, { delay: Math.max(0, it.t - LEAD - t0) + Math.min(i, 12) * 40, duration: b, easing: FLOAT }));
       for (const w of ws) {
         if (!w.s.isConnected) continue;
-        play(w.s, f, { delay: Math.max(0, w.t - t0 - 50), duration: Math.max(a, Math.min(b, w.d * 1.1)), easing: EASE });
+        play(w.s, f, { delay: Math.max(0, w.t - t0 - 90), duration: Math.max(a, Math.min(b, w.d * 1.6)), easing: FLOAT });
       }
     }
-    // the outline filter (see .vd .o)
-    const svg = (n, o, ...kids) => { const x = document.createElementNS("http://www.w3.org/2000/svg", n); for (const k in o) x.setAttribute(k, o[k]); x.append(...kids); return x; };
-    root.append(svg("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, svg("filter", { id: "agl-line", x: "-30%", y: "-30%", width: "160%", height: "160%" },
-      svg("feMorphology", { in: "SourceAlpha", operator: "erode", radius: 1.2, result: "e" }), svg("feComposite", { in: "SourceGraphic", in2: "e", operator: "out" }))));
     const put = (host, cls) => Object.assign(host.appendChild(document.createElement("div")), { className: cls });
     const faces = () => (look === "poster" || look === "echo" ? "" : look === "still" ? " serif book" : " serif");
     // the cover and the names: before the first line, in long breaks, and when there is nothing to animate
@@ -3429,27 +3494,31 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
         setWords(sc.el.appendChild(document.createElement("h2")), s ? shortTitle(s) : "Nothing playing", sl);
         setWords(sc.el.appendChild(document.createElement("p")), s?.artist || "", sl);
         if (note) sc.el.appendChild(Object.assign(document.createElement("small"), { textContent: note }));
-        [...sc.el.children].forEach((n, i) => play(n, IN[calm.matches ? "calm" : "still"][0], { delay: 80 + i * 90, duration: 700, easing: EASE }));
+        [...sc.el.children].forEach((n, i) => play(n, calm.matches ? FADE : [{ opacity: 0, transform: "translate3d(0,14px,0)" }, { opacity: 1, transform: "translate3d(0,0,0)" }], { delay: 80 + i * 90, duration: 900, easing: FLOAT }));
       }
       if (Number.isFinite(end)) play(sc.el, [{ opacity: 1 }, { opacity: 0 }], { delay: Math.max(0, end - t0 - LEAD - 380), duration: 380 });
     }
-    // [size of the page's type, what each line is: s small, o outline, i1-i3 how far it steps in]
+    // [size of the page's type, what each line is: s small, c in the cover's colour, i1-i3 how far it steps in]
     const DRAW = {
-      ink: [0.086, [["s", "o i1", "s i2", "o"], ["o", "s i2", "o i1", "s"]]],
-      drift: [0.082, [["", "s i2", "o i1"], ["s i1", "", "o i2"], ["o", "i1", "s i3"]]],
+      ink: [0.086, [["s", "c i1", "s i2", "c"], ["c", "s i2", "c i1", "s"]]],
+      drift: [0.082, [["", "s i2", "c i1"], ["s i1", "", "c i2"], ["c", "i1", "s i3"]]],
       still: [0.046, [["", ""]]],
-      poster: [0.2, [["", "o", "", ""], ["o", "", "", "o"]]],
+      poster: [0.2, [["", "c", "", ""], ["c", "", "", "c"]]],
     };
     function verse(p) {
       const W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9), duet = !!built?.duet, its = p.at.map((i) => items[i]);
-      const cols = p.up, place = cols ? (/still|poster|echo/.test(look) || p.n % 3 === 2 ? " mid" : "") : look === "ink" ? [" left", " low", ""][p.n % 3] : look === "drift" ? [" left", "", " low"][p.n % 3] : "";
+      const cols = p.up, place = cols ? (/still|poster|echo/.test(look) || p.v % 3 === 2 ? " mid" : "") : look === "ink" ? [" left", " low", ""][p.v % 3] : look === "drift" ? [" left", "", " low"][p.v % 3] : "";
       scene(look + faces() + (cols ? " cols" : "") + place, its[0].t - LEAD);
       const body = put(sc.el, "vd-b"), maxW = W * 0.84, maxH = H * 0.74;
       if (look === "echo") return wall(body, its[0], cols, m, W, H);
-      const [size, sets] = DRAW[look], set = sets[p.n % sets.length], lines = [];
+      const [size, sets] = DRAW[look], set = sets[p.v % sets.length], lines = [];
+      // lines built alike share one style: the same size, colour and way of arriving, one under the other
+      const group = [], style = [];
+      its.forEach((it, i) => group.push(i && alike(its[i - 1], it) ? group[i - 1] : i ? group[i - 1] + 1 : 0));
+      group.forEach((g, i) => { const big = group.filter((x) => x === g).length > 1 && /^s/.test(set[g]) && group.at(-1) === 0; style[i] = big ? set.find((x) => !/^s/.test(x)) : set[g]; });
       if (cols) body.style.height = Math.round(maxH) + "px"; else body.style.maxWidth = Math.round(maxW) + "px";
       its.forEach((it, i) => {
-        const h = put(body, `vd-l ${its.length === 1 ? "" : set[i]}${duet && it.vo === "v2" ? " r" : ""}`), ws = drawAgain(h, it.text, it.raw, it);
+        const h = put(body, `vd-l ${its.length === 1 ? "" : style[i]}${duet && it.vo === "v2" ? " r" : ""}${i && group[i] === group[i - 1] ? " as" : ""}`), ws = drawAgain(h, it.text, it.raw, it);
         if (cols && [...it.text.trim()].length <= 5) h.classList.add("short");
         lines.push([h, ws, it]);
         if (it.bg0?.length) { const b = put(body, "vd-l bg"); lines.push([b, drawAgain(b, "", it.bg0, it), it]); }
@@ -3468,9 +3537,8 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       fit(body, m * size, maxW, maxH);
       if (cols) { const r = lines.map(([h]) => h.getBoundingClientRect()); body.style.height = Math.ceil(Math.max(...r.map((x) => x.bottom)) - body.getBoundingClientRect().top) + "px"; }
       for (const [h, ws, it] of lines) bring(h, ws, it, look);
-      if (look === "drift" && !calm.matches) sc.move = [body, cols ? "Y" : "X", 14];
     }
-    // one line, and the same line in outline filling the screen, rows sliding past each other
+    // one line, and the same line faintly filling the screen, rows sliding past each other
     function wall(body, it, cols, m, W, H) {
       const long = weight(it.text) > 44 || (cols && /\s/.test(it.text.trim())), h = put(body, "vd-l"), ws = drawAgain(h, it.text, it.raw, it);
       if (long) { h.style.whiteSpace = "normal"; h.style.textAlign = "center"; body.style[cols ? "maxHeight" : "maxWidth"] = Math.round((cols ? H : W) * 0.8) + "px"; }
@@ -3488,23 +3556,43 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
         play(g, [{ opacity: 0 }, {}], { delay: 60 * r, duration: 260 });
       }
     }
+    // choruses built alike lift the word at the same place: this is its place among the line's words
+    function keyPlace(i) {
+      const it = items[i], o = pageOf[i - 1], ps = pieces(it).map(norm);
+      if (o?.kind === "hero" && alike(items[i - 1], it) && pieces(items[i - 1]).length === ps.length) return keyPlace(i - 1);
+      return ps.lastIndexOf(norm(keyWord(it.text, langAt(it))));
+    }
     function hero(p) {
       const it = items[p.at[0]], W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9), cols = p.up;
       scene("hero " + look + faces() + (cols ? " cols mid" : ""), it.t - LEAD);
-      const word = keyWord(it.text, langAt(it)), big = word && norm(word) !== norm(it.text) ? put(put(sc.el, "vd-big"), "") : null;
-      const body = put(sc.el, "vd-b"), h = put(body, "vd-l"), ws = drawAgain(h, it.text, it.raw, it);
-      body.style[cols ? "maxHeight" : "maxWidth"] = Math.round((cols ? H * 0.7 : W * 0.8)) + "px";
-      fit(body, m * (big ? 0.044 : 0.11), W * 0.8, H * 0.7);
+      const word = pieces(it)[keyPlace(p.at[0])] || keyWord(it.text, langAt(it)), alone = !word || norm(word) === norm(it.text), body = put(sc.el, "vd-b"), h = put(body, "vd-l"), ws = drawAgain(h, it.text, it.raw, it);
+      const key = alone ? null : [...h.querySelectorAll(".wd")].filter((x) => norm(x.textContent) === norm(word)).at(-1);
+      body.style[cols ? "maxHeight" : "maxWidth"] = Math.round(cols ? H * 0.7 : W * 0.84) + "px";
+      if (key) {
+        // the word takes most of the width; the rest of the line stays small around it
+        const base = m * 0.05;
+        body.style.fontSize = base + "px";
+        key.classList.add("key");
+        const own = key.getBoundingClientRect(), r = document.createRange();
+        r.selectNodeContents(key);
+        const now = r.getBoundingClientRect(), len = Math.max(1, cols ? now.height || own.height : now.width || own.width);
+        key.style.fontSize = Math.max(1.9, Math.min(cols ? 3 : 4.6, ((cols ? H * 0.6 : W * 0.62) / len))).toFixed(2) + "em";
+        fit(body, base, W * 0.84, H * 0.72);
+        const inKey = (w) => key.contains(w.s);
+        if (!ws) bring(h, null, it, look);
+        else { bring(h, ws.filter((w) => !inKey(w)), it, look); bring(key, ws.filter(inKey), it, "still"); } // the big word takes its time
+        return;
+      }
+      // the word alone, or one that can't be lifted out of its line: the line large, the word faint behind it
+      const big = alone ? null : put(sc.el.insertBefore(Object.assign(document.createElement("div"), { className: "vd-big" }), body), "");
+      if (alone) h.style.color = "var(--vd-c,#fff)";
+      fit(body, m * (big ? 0.066 : 0.15), W * 0.84, H * 0.7);
       bring(h, ws, it, look);
       if (!big) return;
       big.textContent = word;
       if (langAt(it)) big.lang = langAt(it);
       fit(big, H * 0.82, W * 0.94, H * 0.94);
-      // with the word itself when its time is known, otherwise with the line
-      let at = it.t, sofar = "";
-      for (const w of ws || []) { if (norm(sofar + w.text).includes(norm(word))) { at = w.t; break; } sofar += w.text; }
-      play(big, calm.matches ? IN.calm[0] : [{ clipPath: "inset(-10% 100% -10% -5%)" }, { clipPath: "inset(-10% -5% -10% -5%)" }], { delay: Math.max(0, at - sc.t0 - 60), duration: 620, easing: EASE });
-      if (!calm.matches) sc.move = [big, "X", 10];
+      play(big, [{ opacity: 0 }, {}], { duration: 700, easing: EASE });
     }
     function pair(p) {
       const it = items[p.at[0]], W = el.stage.clientWidth, H = el.stage.clientHeight, m = Math.min(W, H * 1.9);
@@ -3517,8 +3605,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       clear();
       (p.kind === "two" ? pair : p.kind === "hero" ? hero : verse)(p);
       // (the song's last line is followed by the closing card before its own end)
-      const k = p.at.at(-1), last = items[k], end = Math.min(last.end, items[k + 1]?.t ?? Infinity), long = Math.max(300, end - LEAD - sc.t0), out = Math.min(280, (end - last.t) * 0.2);
-      if (sc.move) { const [n, axis, px] = sc.move; play(n, [{ transform: `translate${axis}(-${px}px)` }, { transform: `translate${axis}(${px}px)` }], { duration: long }); }
+      const k = p.at.at(-1), last = items[k], end = Math.min(last.end, items[k + 1]?.t ?? Infinity), long = Math.max(300, end - LEAD - sc.t0), out = Math.min(460, (end - last.t) * 0.25);
       // romanised or translated lines come along, one line at a time
       for (const i of p.at) [...(items[i].el?.querySelectorAll(".sub") || [])].forEach((s) => {
         const c = sc.el.appendChild(s.cloneNode(true)), d = Math.max(300, items[i].end - items[i].t);
@@ -3526,7 +3613,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
         play(c, [{ opacity: 0 }, { opacity: 0.85, offset: Math.min(0.2, 200 / d) }, { opacity: 0.85, offset: 1 - Math.min(0.2, 160 / d) }, { opacity: 0 }], { delay: items[i].t - LEAD - sc.t0, duration: d });
       });
       // the page clears as one, just before the next
-      play(sc.el, [{ opacity: 1 }, { opacity: 0 }], { delay: long - out, duration: out, easing: "ease-in" });
+      play(sc.el, calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: "translate3d(0,0,0)" }, { opacity: 0, transform: p.up ? "translate3d(1.6vh,0,0)" : "translate3d(0,-1.6vh,0)" }], { delay: long - out, duration: out, easing: "cubic-bezier(.45,0,.75,.6)" });
       sc.page = p;
     }
     function show(k) {
@@ -3556,6 +3643,8 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       if (of !== items || from !== lastDesign) {
         const was = look, fresh = of !== items;
         of = items; from = lastDesign;
+        const { c, h } = from?.acc || { c: 0 }; // a light tint of the cover's strongest colour, always readable on the page
+        el.stage.style.setProperty("--vd-c", c > 0.035 ? Col.hex(Col.lch(0.9, Math.max(0.07, Math.min(0.12, c)), h)) : "#fff");
         look = lookFor(items);
         if (fresh || was !== look) { planFor(items); cur = -9; if (sc) sc.page = null; faceLoad(); }
       }
@@ -3563,14 +3652,19 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
       if (k !== cur) { const was = cur; cur = k; if (!(was === -1 && k === 0 && !items[0].text)) show(k); }
       if (!sc?.timed) return;
       // the animations follow the song's clock: seeking, pausing and late joins all land on the right moment
-      const on = !!S.Player.isPlaying(), want = Math.max(0, now - sc.t0);
+      // a small difference is made up by running a little faster or slower, which nobody sees; only a real jump in the song jumps here too
+      const on = !!S.Player.isPlaying(), want = Math.max(0, now - sc.t0), lead = sc.anims.find((a) => a.playState === "running" && a.currentTime != null);
+      const off = lead ? want - lead.currentTime : 0, jump = !lead || Math.abs(off) > 450, rate = Math.abs(off) < 25 ? 1 : 1 + Math.max(-0.2, Math.min(0.2, off / 700));
+      const turn = !jump && Math.abs(rate - (sc.rate || 1)) > 0.03;
+      if (turn) sc.rate = rate;
       for (const a of sc.anims) {
         const end = a.effect.getComputedTiming().endTime, at = Math.min(want, end);
-        if (a.currentTime == null || Math.abs(a.currentTime - at) > 70) a.currentTime = at;
+        if (a.currentTime == null || (jump && Math.abs(a.currentTime - at) > 25)) a.currentTime = at;
+        else if (turn && a.playState === "running") a.updatePlaybackRate(rate);
         if (!on) { if (a.playState === "running") a.pause(); } else if (a.playState === "paused" && at < end) a.play();
       }
     }
-    return { frame, reset() { cur = -9; if (sc) sc.card = sc.page = null; }, stop() { clear(); cur = -9; }, get look() { return look; }, set look(v) { look = v; planFor(items); cur = -9; if (sc) sc.page = null; faceLoad(); }, get pages() { return pages; } };
+    return { frame, reset() { cur = -9; if (sc) sc.card = sc.page = null; }, stop() { clear(); cur = -9; }, get look() { return look; }, set look(v) { look = v; planFor(items); cur = -9; if (sc) sc.page = null; faceLoad(); }, get pages() { return pages; }, alike };
   })();
 
   /* ================= lyric cards ================= */

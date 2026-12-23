@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.3 (2026-12-23)
+
+- Lyric video: smoother. Words float in and overlap instead of popping in one by one, and they no longer jump when the player's clock is slightly off.
+- Lyric video: the thin outlined lines, which were hard to read, are now solid, in a light colour from the cover.
+- Lyric video: a chorus is built around its main word, which stands large in the cover's colour.
+- Lyric video: lines that are built alike, such as the two halves of a Chinese couplet, share a page, a size and a movement.
+- Chinese, Cantonese and Japanese lines only break between whole words, on every page.
+
 ## 1.2.2 (2026-12-23)
 
 - Spotify updates no longer remove Afterglow for good. The install script adds a small check that notices an update and applies Spicetify again. It waits until the music is paused, because Spotify has to restart.

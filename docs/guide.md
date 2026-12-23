@@ -30,7 +30,7 @@ The **Credits** tab shows performers, lyricist, composer, arranger, producer and
 
 ## Lyric video (both versions)
 
-The **Video** tab plays the song as a lyric video. There are five looks, chosen by how fast the song is sung and by its cover. Every word comes in as it is sung, lines build up and clear together, and a chorus stands alone with one huge outlined word behind it. Chinese and Japanese run in columns from the right. Two people singing at once take a side each. Songs without word timing bring in whole lines instead. Nothing is sent anywhere to make it.
+The **Video** tab plays the song as a lyric video. There are five looks, chosen by how fast the song is sung and by its cover. Every word comes in as it is sung, lines build up and clear together, and lines that are built alike look and move alike, and a chorus stands alone around its main word, in a colour from the cover. Chinese and Japanese run in columns from the right. Two people singing at once take a side each. Songs without word timing bring in whole lines instead. Nothing is sent anywhere to make it.
 
 ## Mini lyrics (both versions)
 
