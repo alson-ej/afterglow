@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.4 (2026-12-24)
+
+- Lighter: Afterglow follows the song about 60 times a second at most, also on faster screens, and five times a second while paused. Spotify's Home no longer keeps moving behind the lyrics page.
+- Low power, in the Fix menu: calmer background, words turn white instead of filling, shorter moves. Auto turns it on when the page is slow and remembers it for a month.
+- On a very slow computer the background could stay black after the graphics card was reset, for example after sleep.
+- The check for Spotify updates starts PowerShell only when there was an update.
+
 ## 1.2.3 (2026-12-23)
 
 - Lyric video: smoother. Words float in and overlap instead of popping in one by one, and they no longer jump when the player's clock is slightly off.

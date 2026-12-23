@@ -2,8 +2,9 @@
 # This looks for freshly updated files and applies Spicetify again. The install script runs it every two minutes.
 #   -On    start looking (a task in Windows' Task Scheduler named "Afterglow keep")
 #   -Off   stop
+#   -On -Show   only print what the task would run
 # What it did is written in afterglow-keep.log, next to Spicetify's config file.
-param([switch]$On, [switch]$Off, [string]$Spicetify, [string]$Data, [string]$Spotify, [int]$Settle = 20)
+param([switch]$On, [switch]$Off, [string]$Spicetify, [string]$Data, [string]$Spotify, [int]$Settle = 20, [switch]$Show)
 $ErrorActionPreference = 'Stop'
 $task = 'Afterglow keep'
 if ($Off) { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue; return }
@@ -15,11 +16,22 @@ if (-not $Spicetify) {
 if (-not (Test-Path $Spicetify)) { return }
 if (-not $Data) { $Data = & $Spicetify path userdata }
 
+if (-not $Spotify) {
+  $row = Select-String -Path (Join-Path $Data 'config-xpui.ini') -Pattern '^spotify_path\s*=\s*(.+)$' | Select-Object -First 1
+  $Spotify = if ($row) { $row.Matches[0].Groups[1].Value.Trim() } else { Join-Path $env:APPDATA 'Spotify' }
+}
+# Spotify ships xpui.spa; Spicetify turns it into a folder. The file is back: Spotify was updated.
+$fresh = Join-Path $Spotify 'Apps\xpui.spa'
+
 if ($On) {
   $here = Join-Path $Data 'afterglow-keep.ps1'
   if ($PSCommandPath -ne $here) { Copy-Item $PSCommandPath $here -Force }
-  # conhost --headless: no window flashes up
-  $run = "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$here`" -Spicetify `"$Spicetify`" -Data `"$Data`""
+  # Every two minutes only a tiny "is the file there?". PowerShell, which is slow to start, runs only if it is.
+  # conhost --headless: no window flashes up. No quotes around the whole command: conhost merges two quotes in a row
+  $full = "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$here`" -Spicetify `"$Spicetify`" -Data `"$Data`""
+  # a folder name with one of these signs would be cut there by cmd: then always PowerShell
+  $run = if ("$fresh$here$Spicetify$Data" -match '[&^%|<>]') { "--headless $full" } else { "--headless cmd.exe /d /c if exist `"$fresh`" $full" }
+  if ($Show) { return $run }
   $act = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument $run
   $when = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
   $how = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
@@ -27,12 +39,6 @@ if ($On) {
   return
 }
 
-if (-not $Spotify) {
-  $row = Select-String -Path (Join-Path $Data 'config-xpui.ini') -Pattern '^spotify_path\s*=\s*(.+)$' | Select-Object -First 1
-  $Spotify = if ($row) { $row.Matches[0].Groups[1].Value.Trim() } else { Join-Path $env:APPDATA 'Spotify' }
-}
-# Spotify ships xpui.spa; Spicetify turns it into a folder. The file is back: Spotify was updated.
-$fresh = Join-Path $Spotify 'Apps\xpui.spa'
 if (-not (Test-Path $fresh)) { return }
 $exe = Join-Path $Spotify 'Spotify.exe'
 if (-not (Test-Path $exe)) { return }

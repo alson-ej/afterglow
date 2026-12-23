@@ -1,11 +1,11 @@
-// Afterglow 1.2.3 for YouTube Music: synced lyrics, listening stats and album-art colours.
+// Afterglow 1.2.4 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 30); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.2.3";
+  window.__afterglow = "1.2.4";
 
   /* ================= styles ================= */
   const css = `
@@ -177,6 +177,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-line:is([lang^=zh],[lang=ja]):not(.anywrap) .w{white-space:pre}
 .agl-line.active .w{color:transparent;background:linear-gradient(90deg,#fff 0 46%,rgba(255,255,255,var(--agl-un,.4)) 54% 100%) 100% 0/235% 100% no-repeat;-webkit-background-clip:text;background-clip:text}
 .agl-line.active .w.on{background-position:0 0}
+#agl.low .agl-line.active .w{background:none;color:rgba(255,255,255,var(--agl-un,.4));transition:none!important;transform:none;text-shadow:none}
+#agl.low .agl-line.active .w.on{color:#fff}
 .agl-line.active .w.long.on{transform:translateY(-.045em);text-shadow:0 0 .45em rgba(255,255,255,.42)}
 .agl-line.v2{margin-left:auto;text-align:right;transform-origin:100% 50%}
 .agl-line.both{margin-left:auto;margin-right:auto;text-align:center;transform-origin:50% 50%}
@@ -565,7 +567,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
     <div class="agl-chip agl-voicew" hidden><button class="agl-b" data-a="unmark" title="Remove your marks from this song" hidden>Clear marks</button><button class="agl-b agl-voiceb" data-a="voices" title="Mark who sings each line of this duet">Voices</button></div>
     <div class="agl-chip"><button class="agl-b" data-a="card" title="Make a picture from a few lines">Card</button></div>
     <div class="agl-chip agl-fixw"><button class="agl-b" data-a="fix" title="Something wrong with these lyrics? Fix it here">Fix</button>
-      <div class="agl-fixm" role="menu"><button role="menuitem" data-fix="words">Wrong words</button><button role="menuitem" data-fix="time">Out of time</button><button role="menuitem" data-fix="look">Looks wrong</button><hr><button role="menuitem" data-fix="report" title="Everything Afterglow noted about problems, as a file to send to whoever helps you with it">Save problem report</button></div></div>
+      <div class="agl-fixm" role="menu"><button role="menuitem" data-fix="words">Wrong words</button><button role="menuitem" data-fix="time">Out of time</button><button role="menuitem" data-fix="look">Looks wrong</button><hr><button role="menuitem" data-fix="low" title="For slow computers: a calmer background and simpler movement. Auto turns it on when the page is slow">Low power: Auto</button><button role="menuitem" data-fix="report" title="Everything Afterglow noted about problems, as a file to send to whoever helps you with it">Save problem report</button></div></div>
     <div class="agl-chip agl-srcw" hidden><button class="agl-b agl-src" data-a="src" title="Switch lyrics source"></button></div>
   </div>
 </section>
@@ -653,10 +655,70 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   let toastT = 0;
   const toast = (msg, ms = 1800) => { el.toast.textContent = msg; el.toast.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.toast.classList.remove("on"), ms); };
 
+  /* ================= one beat for everything that follows the song ================= */
+  // Every screen frame costs work, even if nothing changed. So: every frame on an ordinary screen, about 60 a second on a faster one,
+  // and five a second once the music has been paused for a moment. The browser's own animations are not slowed by this.
+  const Beat = (() => {
+    const jobs = new Map(), REST = 200;
+    let raf = 0, timer = 0, resting = false, last = 0, moved = 0, probe = 4, seen = [], fast = false, probedAt = 0;
+    function plan() {
+      if (raf || timer || !jobs.size) return;
+      const now = performance.now();
+      if (S.Player.isPlaying()) moved = now;
+      resting = now - moved > 2600; // the water needs a moment to come to rest
+      if (resting) last = 0;
+      const wait = resting ? REST : fast && !probe ? 12 : 0; // never on an ordinary screen: on battery a timer is late and would miss every second frame
+      if (wait) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(beat); }, wait);
+      else raf = requestAnimationFrame(beat);
+    }
+    function beat(now) {
+      raf = 0;
+      const d = last ? now - last : 0; // 0: the first one after a rest
+      last = now;
+      // how fast is this screen? Laptops change it on battery, so look again now and then
+      if (probe && d) { seen.push(d); if (!--probe) { fast = seen.sort((a, b) => a - b)[1] < 10.5; seen = []; probedAt = now; } }
+      else if (!probe && now - probedAt > 5000) { probe = 4; }
+      plan();
+      if (d && !document.hidden) Low.watch(d);
+      for (const f of [...jobs.values()]) try { f(now, d); } catch (e) { console.error("[afterglow]", e); }
+    }
+    // something happened: be there at once, also while paused
+    function stir() {
+      moved = performance.now();
+      if (timer && resting) { clearTimeout(timer); timer = 0; plan(); }
+    }
+    return { stir, add(k, f) { jobs.set(k, f); last = 0; stir(); plan(); }, drop(k) { jobs.delete(k); if (!jobs.size) { cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; } } };
+  })();
+  for (const k of ["pointerdown", "keydown", "wheel", "resize"]) window.addEventListener(k, () => Beat.stir(), { capture: true, passive: true });
+  S.Player.addEventListener("onplaypause", () => Beat.stir());
+
+  // Low power, for slow computers: calmer water, words turn white instead of filling, shorter moves. Auto notices a slow page by itself and remembers it for a month.
+  const Low = (() => {
+    const MODES = ["auto", "on", "off"], MONTH = 30 * 864e5;
+    let mode = MODES.includes(ls.get("agl:low")) ? ls.get("agl:low") : "auto", slow = 0, on = false;
+    const b = root.querySelector('[data-fix="low"]');
+    function show() {
+      on = mode === "on" || (mode === "auto" && Date.now() - (Number(ls.get("agl:low:found")) || 0) < MONTH);
+      root.classList.toggle("low", on);
+      deskWin?.document?.documentElement.classList.toggle("low", on);
+      b.textContent = "Low power: " + mode[0].toUpperCase() + mode.slice(1);
+    }
+    show();
+    return {
+      show, get on() { return on; }, get mode() { return mode; },
+      next() { mode = MODES[(MODES.indexOf(mode) + 1) % 3]; ls.set("agl:low", mode); if (mode === "auto") ls.del("agl:low:found"); slow = 0; show(); },
+      watch(d) { // eight seconds more slow than smooth: not just a short hiccup
+        if (on || mode !== "auto" || d > 1000 || !S.Player.isPlaying()) return;
+        slow = Math.max(0, slow + (d > 28 ? d : -d / 2));
+        if (slow > 8000) { ls.set("agl:low:found", String(Date.now())); show(); toast("Low power is on, to keep the lyrics smooth. Change it under Fix", 6000); }
+      },
+    };
+  })();
+
   /* ================= the flowing background (WebGL, drawn small and scaled up: smooth and cheap) ================= */
   const BG = (() => {
     const cv = el.gl;
-    let gl = null, U = {}, running = false, last = 0, mixAt = 0, lastRaf = 0, ema = 16, time = 0, speed = 1, still = false; // time: the water's own clock
+    let gl = null, U = {}, running = false, last = 0, mixAt = 0, ema = 16, time = 0, speed = 1, still = false; // time: the water's own clock
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let cur = Array.from({ length: 5 }, () => [0.03, 0.03, 0.04]), prev = cur;
     const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -695,7 +757,7 @@ void main(){
 }`;
     // a graphics card that resets (sleep, a new driver) takes the picture with it: the CSS colours stand in until it is back
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; cv.style.visibility = "hidden"; });
-    cv.addEventListener("webglcontextrestored", () => { init(); last = 0; still = false; if (gl) cv.style.visibility = ""; });
+    cv.addEventListener("webglcontextrestored", () => { init(); last = 0; still = false; Beat.stir(); if (gl) cv.style.visibility = ""; });
     function init() {
       try {
         gl = cv.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power" });
@@ -718,16 +780,14 @@ void main(){
     }
     const ease = (x) => x * x * (3 - 2 * x);
     const mixNow = (now) => ease(clamp01((now - mixAt) / 1800));
-    function draw(now) {
+    function draw(now, d) {
       if (!running) return;
-      requestAnimationFrame(draw);
       // Watch how smoothly the page itself is running and back off if the computer is busy:
       // 30 fps normally, 15 when busy, still when struggling.
-      if (lastRaf) ema = ema * 0.94 + Math.min(now - lastRaf, 200) * 0.06;
-      lastRaf = now;
+      if (d) ema = ema * 0.94 + Math.min(d, 200) * 0.06;
       const fading = now - mixAt < 1900;
-      const every = calm.matches || ema > 45 ? (fading ? 80 : Infinity) : ema > 26 ? 65 : 31;
-      if (!gl || document.hidden || now - last < every) return;
+      const every = calm.matches || ema > 45 ? (fading ? 80 : Infinity) : ema > 26 || Low.on ? 65 : 31;
+      if (!gl || document.hidden || (last && now - last < every)) return; // last = 0: nothing drawn yet, so draw once however slow it is
       // the water comes to rest when the music does, and then nothing is drawn at all
       const step = last ? Math.min(now - last, 100) : 0, on = S.Player.isPlaying();
       speed = Math.max(0, Math.min(1, speed + (on ? step : -step) / 2200));
@@ -747,6 +807,7 @@ void main(){
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function setColors(fields) {
+      Beat.stir();
       const now = performance.now();
       const m = mixNow(now);
       prev = cur.map((c, i) => c.map((v, j) => prev[i][j] + (v - prev[i][j]) * m));
@@ -759,8 +820,8 @@ void main(){
     init();
     return {
       setColors,
-      start() { if (!running) { running = true; last = 0; lastRaf = 0; ema = 16; still = false; requestAnimationFrame(draw); } },
-      stop() { running = false; },
+      start() { if (!running) { running = true; last = 0; ema = 16; still = false; Beat.add("water", draw); } },
+      stop() { running = false; Beat.drop("water"); },
       slow: () => running && ema > 34, // the computer is busy: keep the moves simple
     };
   })();
@@ -1556,7 +1617,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
   }
 
   /* ================= state ================= */
-  let open = false, page = "lyrics", raf = 0, items = [], synced = false, active = -2, token = 0, userScrollAt = -1e6;
+  let open = false, page = "lyrics", items = [], synced = false, active = -2, token = 0, userScrollAt = -1e6;
   let goal = 0, at = 0, arriving = 0; // where the lyrics should be, where they are, and whether these ones are new
   const glides = new Map(); // lines on their way: how far they still have to go
   let songOff = 0, alignFor = null, snap = true; // snap: go straight to the line being sung, without scrolling there
@@ -2082,6 +2143,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
   }
 
   function build(c, dur) {
+    Beat.stir();
     built = c ? { c, dur, uri: curUri } : null;
     el.voicew.hidden = !c || !!c.instrumental || !(isDuo() || marksSource(c, curUri));
     setTimeout(() => checkSoon(), 0);
@@ -2588,10 +2650,9 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     clearTimeout(netT); netT = setTimeout(() => ls.set("agl:net", JSON.stringify(net)), 3000);
   }
   // pictures per second while the lyrics are showing: is it smooth here?
-  const pace = { frames: 0, slow: 0, worst: 0, last: 0 };
-  function countFrame(now) {
-    const d = now - pace.last; pace.last = now;
-    if (d > 2000 || document.hidden) return;
+  const pace = { frames: 0, slow: 0, worst: 0 };
+  function countFrame(d) {
+    if (!d || d > 2000 || document.hidden) return;
     pace.frames++;
     if (d > 50) pace.slow++;
     if (d > pace.worst) pace.worst = Math.round(d);
@@ -2610,7 +2671,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
       "Inside: errors, songs whose lyrics had a problem, how the lyric services answered, and display settings.",
       "Not inside: accounts, passwords, playlists, listening history or the Last.fm name.",
       "",
-      "Settings " + JSON.stringify({ home: on("agl:home"), credits: on("agl:cred"), library: on("agl:lib"), mode: on("agl:mode"), tint: on("agl:tint"), sub: on("agl:sub"), offset: on("agl:offset") }),
+      "Settings " + JSON.stringify({ home: on("agl:home"), credits: on("agl:cred"), library: on("agl:lib"), mode: on("agl:mode"), tint: on("agl:tint"), sub: on("agl:sub"), offset: on("agl:offset"), low: Low.mode + (Low.on ? " (on)" : "") }),
       "Smoothness " + JSON.stringify({ frames: pace.frames, slow: pace.slow, worst: pace.worst + " ms" }),
       "Services " + JSON.stringify(net),
       "Last song " + (ls.get("agl:lyrdiag") || "-"),
@@ -2788,7 +2849,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     stand(to);
     if (still.matches || !H) return glides.clear();
     const mid = Math.max(active, 0), next = items.slice(mid + 1).find((x) => x.t != null), room = next ? Math.max(0, next.t - nowAt()) : 9999;
-    const duration = Math.max(340, Math.min(840, room * 0.95)), lag = BG.slow() ? 0 : Math.min(32, room / 45);
+    const duration = Math.max(340, Math.min(Low.on ? 460 : 840, room * 0.95)), lag = BG.slow() || Low.on ? 0 : Math.min(32, room / 45);
     const moves = items.map((it, i) => {
       const n = it.el, top = n.offsetTop - to, old = (before ? before[i] : n.offsetTop) - from + left(n, now), h = n.offsetHeight;
       return (old < H + 60 && old + h > -60) || (top < H + 60 && top + h > -60) ? old - top : 0;
@@ -2840,12 +2901,11 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     if (!clock.ok) return;
     if (Math.abs((S.Player.getProgress() || 0) - position()) > 900) { if (++drift === 2) resync(); else if (drift > 12) drift = 0; } else drift = 0;
   }
-  function frame() {
+  function frame(_, d) {
     if (!open) return;
-    raf = requestAnimationFrame(frame);
     if (page === "stats") return;
     const tick = performance.now();
-    countFrame(tick);
+    countFrame(d);
     if (page === "video") { if (tick - lastLook > 120) { lastLook = tick; watchJumps(); } return Stage.frame(nowAt()); }
     if (clock.ok && tick - lastLook > 120) {
       lastLook = tick;
@@ -4328,7 +4388,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     document.body.classList.toggle("agl-open", v);
     root.setAttribute("aria-hidden", String(!v));
     lyrButton.active = v && where() === "lyrics";
-    cancelAnimationFrame(raf);
+    Beat.drop("page");
     if (v) {
       BG.start();
       nativeButtons(false);
@@ -4339,7 +4399,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
       const t = info();
       if (!t || t.uri !== curUri) load();
       else loadDesign(t.img);
-      raf = requestAnimationFrame(frame);
+      Beat.add("page", frame);
       arriving = 1;
       placePill();
       if (toFull && !still.matches) { turnFrom = 1; turning(); } else enterPage();
@@ -4381,6 +4441,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
     }
     const a = e.target.closest("[data-a]")?.dataset.a, fx = e.target.closest("[data-fix]")?.dataset.fix;
     if (fx === "report") { el.fixw.classList.remove("open"); return void saveReport(); }
+    if (fx === "low") return Low.next();
     if (fx) return fixIt(fx);
     if (a !== "fix") el.fixw.classList.remove("open");
     if (a === "close") setOpen(false);
@@ -4479,7 +4540,7 @@ html,body,ytmusic-app-layout,#nav-bar-background,#player-bar-background,ytmusic-
 .ag-eq{display:inline-flex;align-items:flex-end;gap:2px;width:14px;height:12px;flex:none}
 .ag-eq i{flex:1;height:100%;border-radius:1px;background:var(--spice-button);transform-origin:bottom;animation:ag-eq .9s ease-in-out infinite}
 .ag-eq i:nth-child(2){animation-delay:-.3s}.ag-eq i:nth-child(3){animation-delay:-.6s}
-body.ag-paused .ag-eq i{animation-play-state:paused}
+body.ag-paused .ag-eq i,body.agl-open .ag-eq i{animation-play-state:paused}body.agl-open:not(.ag-paused) #agl .ag-eq i{animation-play-state:running}
 @keyframes ag-eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 .ag-panel{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--spice-main);color:var(--spice-text);border-radius:8px;overflow:hidden;-webkit-font-smoothing:antialiased;contain:strict}
 .ag-panel *{box-sizing:border-box}
@@ -4600,7 +4661,7 @@ body.agl-feed [data-testid="home-page"] .main-gridContainer-homepageContent>:not
     H.lyric.textContent = "";
   }
   function heroTick() {
-    if (document.hidden) return;
+    if (document.hidden || open) return; // covered by the lyrics page: nobody sees it
     const t = info(), dur = S.Player.getDuration() || 0, pos = position();
     H.prog.style.transform = `scaleX(${dur ? Math.min(1, pos / dur) : 0})`;
     // the line being sung now, when the lyrics for this song are timed

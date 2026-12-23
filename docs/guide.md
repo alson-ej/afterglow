@@ -11,6 +11,7 @@ Everything Afterglow does. [Install](install.md) · [Privacy](privacy.md)
 - **Duets.** One singer on the left, the other on the right, shared lines in the centre, and backing voices on their own line.
 - **Voices.** Mark who sings which line yourself. It is remembered for that song.
 - **Fix.** Say what is wrong (*Wrong words*, *Out of time*, *Looks wrong*) and Afterglow tries the next best answer and remembers it. *Save problem report* collects what went wrong into text you can send to someone who can help.
+- **Low power**, in the Fix menu. For slow computers: a calmer background, words that turn white instead of filling, and shorter moves. *Auto* turns it on by itself when the page is slow. Click it to switch between Auto, On and Off.
 - **Self-check.** The page measures itself after each song and repairs cut words, lines that are too wide and overlapping voices.
 - **Romanisation and translation** under each line, if you want them.
 - **A suitable font for each script**, and lines that break at phrases, not inside words.
