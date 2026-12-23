@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.5 (2026-12-24)
+
+- Lyric video: one set of rules for every song. Verses show two lines at a time, centred and in one size. A chorus stands in front of its main word, very large and in outline. Two singers take a side each, and a long break, or a song without lyrics, shows a large cover with the title and the singer.
+- Lyric video: Chinese and Japanese run in columns for the whole song. One English word no longer turns the page sideways.
+- Lyrics page: the cover, the names, the progress bar and the buttons share one left edge, and the cover no longer moves when the buttons hide.
+- Lyrics page: the line being sung stays at one height, and the others get dimmer the further away they are.
+- Lyrics page: the lyrics source and Later / Earlier are in the Fix menu.
+- Singers' names are in their original language on songs with a Chinese, Japanese or Korean title.
+- Full screen: one X instead of two.
+
 ## 1.2.4 (2026-12-24)
 
 - Lighter: Afterglow follows the song about 60 times a second at most, also on faster screens, and five times a second while paused. Spotify's Home no longer keeps moving behind the lyrics page.

@@ -6,11 +6,11 @@ Everything Afterglow does. [Install](install.md) · [Privacy](privacy.md)
 
 - **In time with the song.** Word by word when a source has real word timing, otherwise line by line. Word timing is never made up.
 - **Several sources, checked against each other.** Wrong songs, translations and credit lines are filtered out, and the timings are compared so one source that is off doesn't put the lyrics out of sync.
-- **Original names.** Songs listed under an English or romanised title are also searched under their original Chinese, Japanese or Korean names.
+- **Original names.** Songs listed under an English or romanised title are also searched under their original Chinese, Japanese or Korean names. A song with such a title shows its singer's name that way too, where it can be found.
 - **Live versions.** If nobody has lyrics for that exact recording, the words from another recording are shown. They are not timed until you tap where the singing starts.
 - **Duets.** One singer on the left, the other on the right, shared lines in the centre, and backing voices on their own line.
 - **Voices.** Mark who sings which line yourself. It is remembered for that song.
-- **Fix.** Say what is wrong (*Wrong words*, *Out of time*, *Looks wrong*) and Afterglow tries the next best answer and remembers it. *Save problem report* collects what went wrong into text you can send to someone who can help.
+- **Fix.** Say what is wrong (*Wrong words*, *Out of time*, *Looks wrong*) and Afterglow tries the next best answer and remembers it. The lyrics source and **Later / Earlier** are in the same menu. *Save problem report* collects what went wrong into text you can send to someone who can help.
 - **Low power**, in the Fix menu. For slow computers: a calmer background, words that turn white instead of filling, and shorter moves. *Auto* turns it on by itself when the page is slow. Click it to switch between Auto, On and Off.
 - **Self-check.** The page measures itself after each song and repairs cut words, lines that are too wide and overlapping voices.
 - **Romanisation and translation** under each line, if you want them.
@@ -31,7 +31,7 @@ The **Credits** tab shows performers, lyricist, composer, arranger, producer and
 
 ## Lyric video (both versions)
 
-The **Video** tab plays the song as a lyric video. There are five looks, chosen by how fast the song is sung and by its cover. Every word comes in as it is sung, lines build up and clear together, and lines that are built alike look and move alike, and a chorus stands alone around its main word, in a colour from the cover. Chinese and Japanese run in columns from the right. Two people singing at once take a side each. Songs without word timing bring in whole lines instead. Nothing is sent anywhere to make it.
+The **Video** tab plays the song as a lyric video. Every song follows the same rules. A verse shows two lines at a time, in one size, in the middle of the screen. A chorus stands in front of its main word, drawn very large as an outline in a colour from the cover. Lines that are built alike share a page and move alike. Two singers take a side each, and a long break, or a song without lyrics, shows the cover with the title and the singer. Chinese and Japanese run in columns from the right for the whole song. The font, the colour and the pace suit the song and its cover. Songs without word timing bring in whole lines instead. Nothing is sent anywhere to make it.
 
 ## Mini lyrics (both versions)
 

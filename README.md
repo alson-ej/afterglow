@@ -16,9 +16,9 @@ Word by word where real timing exists, otherwise line by line. Duets take sides,
 
 ### Every song, a lyric video
 
-Words float in as they are sung, in colours from the cover. Five looks, chosen to suit the song. Chinese and Japanese can run downwards, and lines never break inside a word.
+Two lines at a time, and a chorus in front of its own word, in colours from the cover. Chinese and Japanese run downwards, and lines never break inside a word.
 
-![The lyric video, moving: words float in as they are sung, some lines large and in a colour from the cover, some running downwards](docs/video.webp)
+![The lyric video, moving: words float in as they are sung, in columns from the right, and the chorus stands in front of one very large outlined word](docs/video.webp)
 
 &nbsp;
 
