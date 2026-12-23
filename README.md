@@ -8,7 +8,7 @@ Word-by-word lyrics, full credits and album colours for **Spotify** and **YouTub
 
 ### Lyrics that keep up
 
-Word by word where real timing exists, otherwise line by line. Duets take sides.
+Word by word where real timing exists, otherwise line by line. Duets take sides, and songs you have played before show their lyrics at once.
 
 ![The lyrics page, moving: characters light up in time and the lines glide up one after the other](docs/lyrics.webp)
 
@@ -16,9 +16,9 @@ Word by word where real timing exists, otherwise line by line. Duets take sides.
 
 ### Every song, a lyric video
 
-Each line gets its own scene, made on your computer while the song plays.
+Words float in as they are sung, in colours from the cover. Five looks, chosen to suit the song. Chinese and Japanese can run downwards, and lines never break inside a word.
 
-![The lyric video, moving: characters appear one by one, some lines large, some running downwards](docs/video.webp)
+![The lyric video, moving: words float in as they are sung, some lines large and in a colour from the cover, some running downwards](docs/video.webp)
 
 &nbsp;
 
@@ -54,7 +54,7 @@ Stats with a cover collage, lyric cards to share, a tidier library, romanisation
 
 ### Install
 
-**Spotify** with [Spicetify](https://spicetify.app): unzip and run the script. [Steps](docs/install.md#spotify)
+**Spotify** with [Spicetify](https://spicetify.app): unzip and run the script. Afterglow comes back by itself after Spotify updates. [Steps](docs/install.md#spotify)
 
 **YouTube Music** in Chrome or Edge: load the folder as an extension. [Steps](docs/install.md#youtube-music-in-chrome-or-edge)
 
