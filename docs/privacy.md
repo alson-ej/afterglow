@@ -17,4 +17,4 @@ In the Spotify version, requests to some of these sites go through Spicetify's o
 
 In the browser version, YouTube Music's own page reads your library to draw the side bar. The list is kept in your browser and goes nowhere else.
 
-Settings, marks and play counts are stored only on your computer. So is the problem log. It is never sent by itself: *Save problem report* makes a text you can read first and send to whoever you like. It lists errors, the songs whose lyrics had a problem, how the lyric services answered and display settings, but no account, playlists or listening history.
+Settings, marks, play counts and the lyrics already found (the last 600 songs) are stored only on your computer. So is the problem log. It is never sent by itself: *Save problem report* makes a text you can read first and send to whoever you like. It lists errors, the songs whose lyrics had a problem, how the lyric services answered and display settings, but no account, playlists or listening history.

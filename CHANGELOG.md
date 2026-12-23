@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.2 (2026-12-23)
+
+- Spotify updates no longer remove Afterglow for good. The install script adds a small check that notices an update and applies Spicetify again. It waits until the music is paused, because Spotify has to restart.
+- Lyrics you have seen before are saved on your computer and show at once, also when a lyric service is down.
+- Deezer works in Spotify. Its lyrics were never found before.
+- Lyrics are looked for again after the internet was away.
+- The background comes back after the graphics card resets, and rests while the music is paused.
+- The progress bar can be dragged, and moved with the arrow keys. Tab stays inside Afterglow while it is open.
+- The Queue tab says so when nothing is queued.
+
 ## 1.2.1 (2026-12-20)
 
 - Start-up: Afterglow's Home and colours show at once, instead of the original layout first.

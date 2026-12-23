@@ -11,3 +11,6 @@ $line = Select-String -Path (Join-Path $data 'config-xpui.ini') -Pattern '^exten
 if (-not $line -or $line.Line -notmatch 'afterglow-lyrics\.js') { spicetify config extensions afterglow-lyrics.js }
 spicetify apply
 if ($LASTEXITCODE -ne 0) { spicetify backup apply } # a fresh Spicetify has no backup of Spotify yet
+# A Spotify update removes everything Spicetify did: look for that and put it back
+try { & (Join-Path $PSScriptRoot 'afterglow-keep.ps1') -On; Write-Host 'Afterglow will come back by itself after a Spotify update' }
+catch { Write-Host "Afterglow can't watch for Spotify updates here. If it disappears after one, run: spicetify backup apply" }

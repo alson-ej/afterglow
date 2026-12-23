@@ -19,4 +19,7 @@ Then press Alt+L in Spotify for the lyrics.
 To remove it and get your old theme back:
    powershell -ExecutionPolicy Bypass -File .\uninstall-afterglow.ps1
 
-If Afterglow disappears after a Spotify update, run: spicetify backup apply
+After a Spotify update, Afterglow comes back by itself once the music is paused
+(Spotify restarts). A small Windows task named "Afterglow keep" does this. To turn it off:
+   powershell -ExecutionPolicy Bypass -File .\afterglow-keep.ps1 -Off
+If it doesn't come back, run: spicetify backup apply

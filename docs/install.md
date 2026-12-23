@@ -27,7 +27,13 @@ To remove it and get your old theme back:
 powershell -ExecutionPolicy Bypass -File .\uninstall-afterglow.ps1
 ```
 
-If Afterglow disappears after a Spotify update, run `spicetify backup apply`.
+A Spotify update removes everything Spicetify did. The install script therefore adds a small task to Windows, *Afterglow keep*, that looks for this every two minutes and applies Spicetify again once the music is paused. Spotify restarts when it does. If that fails, it also updates Spicetify. A brand-new Spotify may need a newer Spicetify first: after three tries it stops, and `afterglow-keep.log` in Spicetify's folder says why. You can always run `spicetify backup apply` yourself.
+
+To turn the task off:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\afterglow-keep.ps1 -Off
+```
 
 ## YouTube Music in Chrome or Edge
 

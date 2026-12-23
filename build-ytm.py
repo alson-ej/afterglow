@@ -26,14 +26,14 @@ def cut(start, end, new):
 
 
 # 1. header: use the YouTube Music adapter instead of Spicetify
-cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.2.1 for YouTube Music: synced lyrics, listening stats and album-art colours.
+cut("// Afterglow ", "  /* ================= styles", """// Afterglow 1.2.2 for YouTube Music: synced lyrics, listening stats and album-art colours.
 // Built from the Spotify (Spicetify) version by build-ytm.py: change that file, then rebuild.
 // Lyrics: the speech-bubble buttons or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 (function Afterglow() {
   const S = window.__aglYTM;
   if (!S || !document.body) { setTimeout(Afterglow, 30); return; }
   if (window.__afterglow) return;
-  window.__afterglow = "1.2.1";
+  window.__afterglow = "1.2.2";
 
 """)
 

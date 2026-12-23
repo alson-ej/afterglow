@@ -1,4 +1,4 @@
-// Afterglow 1.2.1: synced lyrics, listening stats, credits and album-art colours for Spicetify.
+// Afterglow 1.2.2: synced lyrics, listening stats, credits and album-art colours for Spicetify.
 // Lyrics: Spotify's lyrics button, the speech-bubble buttons, or Alt+L. Stats: the chart button in the top bar, or Alt+S. Esc closes.
 // Lyrics come from Musixmatch, Deezer, Kugou, QQ Music, LRCLIB and Spotify; the best exact match is picked automatically.
 (function Afterglow() {
@@ -18,7 +18,7 @@
     return;
   }
   if (window.__afterglow) return;
-  window.__afterglow = "1.2.1";
+  window.__afterglow = "1.2.2";
 
   /* ================= styles ================= */
   const css = `
@@ -106,7 +106,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
 .agl-album:empty{display:none}
 .agl-seek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;margin-top:28px;font-size:13px;font-weight:500;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums}
 .agl-track{height:6px;border-radius:9px;background:rgba(255,255,255,.2);cursor:pointer;position:relative;overflow:hidden;transition:scale .3s var(--sp)}
-.agl-track:hover{scale:1 1.5}
+.agl-track:hover,.agl-seek.drag .agl-track{scale:1 1.5}
+.agl-seek{touch-action:none}
 .agl-track b{position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0);border-radius:9px}
 .agl-ctrl{display:flex;justify-content:center;gap:30px;align-items:center;margin-top:18px}
 .agl-ctrl .agl-ic{width:48px;height:48px;color:#fff;border-radius:50%}
@@ -567,7 +568,7 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
     <section class="agl-side">
       <div class="agl-art"><img alt=""></div>
       <h1 class="agl-title"></h1><p class="agl-artist"></p><p class="agl-album"></p>
-      <div class="agl-seek"><span class="agl-t0"></span><div class="agl-track"><b></b></div><span class="agl-t1"></span></div>
+      <div class="agl-seek"><span class="agl-t0"></span><div class="agl-track" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0"><b></b></div><span class="agl-t1"></span></div>
       <div class="agl-ctrl">
         <button class="agl-b agl-ic" data-a="prev" title="Previous">${ic.prev}</button>
         <button class="agl-b agl-ic agl-play" data-a="play" title="Play/Pause">${ic.play}</button>
@@ -678,9 +679,8 @@ button.agl-b{appearance:none;border:0;background:none;color:inherit;font:inherit
   /* ================= the flowing background (WebGL, drawn small and scaled up: smooth and cheap) ================= */
   const BG = (() => {
     const cv = el.gl;
-    let gl = null, U = {}, running = false, last = 0, mixAt = 0, lastRaf = 0, ema = 16;
+    let gl = null, U = {}, running = false, last = 0, mixAt = 0, lastRaf = 0, ema = 16, time = 0, speed = 1, still = false; // time: the water's own clock
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const t0 = performance.now();
     let cur = Array.from({ length: 5 }, () => [0.03, 0.03, 0.04]), prev = cur;
     const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
     const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -716,6 +716,9 @@ void main(){
   col*=mix(.86,1.04,uv.y);
   gl_FragColor=vec4(pow(col,vec3(1./2.2))+(h(gl_FragCoord.xy+fract(t))-.5)/200.,1.);
 }`;
+    // a graphics card that resets (sleep, a new driver) takes the picture with it: the CSS colours stand in until it is back
+    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; cv.style.visibility = "hidden"; });
+    cv.addEventListener("webglcontextrestored", () => { init(); last = 0; still = false; if (gl) cv.style.visibility = ""; });
     function init() {
       try {
         gl = cv.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power" });
@@ -734,7 +737,6 @@ void main(){
         gl.enableVertexAttribArray(loc);
         gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
         for (const k of ["r", "t", "a", "b", "m"]) U[k] = gl.getUniformLocation(pr, k);
-        cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; });
       } catch (e) { console.warn("[afterglow] background falls back to CSS:", e); gl = null; }
     }
     const ease = (x) => x * x * (3 - 2 * x);
@@ -749,12 +751,19 @@ void main(){
       const fading = now - mixAt < 1900;
       const every = calm.matches || ema > 45 ? (fading ? 80 : Infinity) : ema > 26 ? 65 : 31;
       if (!gl || document.hidden || now - last < every) return;
+      // the water comes to rest when the music does, and then nothing is drawn at all
+      const step = last ? Math.min(now - last, 100) : 0, on = S.Player.isPlaying();
+      speed = Math.max(0, Math.min(1, speed + (on ? step : -step) / 2200));
+      time += step * ease(speed);
       last = now;
+      const same = cv.width === Math.max(144, Math.round(innerWidth / 6)) && cv.height === Math.max(90, Math.round(innerHeight / 6));
+      if (!speed && !fading && same && still) return;
+      still = !speed && !fading;
       const w = Math.max(144, Math.round(innerWidth / 6)), h = Math.max(90, Math.round(innerHeight / 6));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       gl.viewport(0, 0, w, h);
       gl.uniform2f(U.r, w, h);
-      gl.uniform1f(U.t, (now - t0) / 1000);
+      gl.uniform1f(U.t, time / 1000);
       gl.uniform3fv(U.a, new Float32Array(cur.flat()));
       gl.uniform3fv(U.b, new Float32Array(prev.flat()));
       gl.uniform1f(U.m, mixNow(now));
@@ -773,7 +782,7 @@ void main(){
     init();
     return {
       setColors,
-      start() { if (!running) { running = true; last = 0; lastRaf = 0; ema = 16; requestAnimationFrame(draw); } },
+      start() { if (!running) { running = true; last = 0; lastRaf = 0; ema = 16; still = false; requestAnimationFrame(draw); } },
       stop() { running = false; },
       slow: () => running && ema > 34, // the computer is busy: keep the moves simple
     };
@@ -1411,6 +1420,12 @@ body.agl-fs #agl-winbtns{display:none}`;
     return run;
   }
   async function postJSON(url, body, headers) {
+    if (!S.hostName && headers) { // Spicetify's own requests drop extra headers, and with them the key: ask its relay directly
+      const relay = ls.get("spicetify:corsProxyTemplate") || "https://cors-proxy.spicetify.app/{url}";
+      const r = await fetch(relay.replace("{url}", () => url), { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }
     try {
       const r = await S.CosmosAsync.post(url, body, { "Content-Type": "application/json", ...headers });
       return typeof r === "string" ? JSON.parse(r) : r;
@@ -2517,6 +2532,37 @@ body.agl-fs #agl-winbtns{display:none}`;
     const two = String(t.title).split(/\s+[\/／|｜]\s+/), script = (x) => (HANGUL.test(x) ? "ko" : KANA.test(x) ? "ja" : HAN.test(x) ? "zh" : "la");
     return two.length === 2 && script(two[0]) !== script(two[1]) ? two.map((title) => ({ title, artist: t.artist })) : [];
   }
+  /* ---------- lyrics already found ----------
+     Kept on this computer, so a song you played before has its words at once, also when a service is down.
+     Old answers are still shown, and looked up again quietly for next time. */
+  const Saved = (() => {
+    const MOST = 600, DAY = 864e5;
+    let dbP = null, n = 0;
+    const db = () => dbP || (dbP = new Promise((res, rej) => {
+      const r = indexedDB.open("afterglow-lyrics", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("songs", { keyPath: "uri" }).createIndex("at", "at");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const store = async (mode) => (await db()).transaction("songs", mode).objectStore("songs");
+    const done = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return {
+      get: (uri) => timeout((async () => done((await store("readonly")).get(uri)))(), 800).catch(() => null),
+      old: (x) => x.v !== window.__afterglow || Date.now() - x.at > (x.part ? DAY : 21 * DAY),
+      async put(t, e) {
+        try {
+          if (!e.list.some((c) => c.synced)) return; // nothing in time yet: keep looking
+          const list = JSON.parse(JSON.stringify(e.list, (k, v) => (k[0] === "_" ? undefined : v))); // "_": worked out again when needed
+          const s = await store("readwrite");
+          s.put({ uri: t.uri, at: Date.now(), v: window.__afterglow, part: !!e.missed, cjk: e.pri === PRI_CJK, by: writersFor.get(t.uri), cred: e.cred, list });
+          if (n++ % 20) return;
+          let over = (await done(s.count())) - MOST;
+          if (over > 0) { const c = s.index("at").openCursor(); c.onsuccess = () => { if (c.result && over-- > 0) { c.result.delete(); c.result.continue(); } }; }
+        } catch (x) { fault("saved lyrics", x); }
+      },
+      del: (uri) => store("readwrite").then((s) => { s.delete(uri); }).catch(() => {}),
+    };
+  })();
   function gather(t) {
     const e = { list: [], done: false, started: performance.now(), pri: isCJK(t.title + t.artist) ? PRI_CJK : PRI };
     const bad = ls.get("agl:bad:" + t.uri);
@@ -2529,7 +2575,20 @@ body.agl-fs #agl-winbtns{display:none}`;
       if (isCJK((a || []).map((x) => x.title + x.artist).join(""))) e.pri = PRI_CJK;
       if (t.betterImg) { e.img = t.betterImg; if (info()?.uri === t.uri) { swapPicture(el.img, t.betterImg); loadDesign(t.betterImg); } }
     });
-    e.job = Promise.all(SOURCES.map((fn) => { const asked = performance.now(); return timeout(withAlts(fn, t), 16000)
+    e.job = Saved.get(t.uri).then((was) => {
+      if (!was?.list?.length) return search(t, e).then(() => Saved.put(t, e));
+      if (was.cjk) e.pri = PRI_CJK;
+      if (was.by) writersFor.set(t.uri, was.by);
+      e.cred = was.cred;
+      e.list = was.list;
+      e.done = true;
+      if (Saved.old(was)) setTimeout(() => { const f = { list: [], pri: e.pri, started: performance.now() }; search(t, f).then(() => { if (!f.missed || was.part) return Saved.put(t, f); }).catch(() => {}); }, 8000);
+    });
+    return e;
+  }
+  // ask every source; what is good enough lands in e.list
+  function search(t, e) {
+    return Promise.all(SOURCES.map((fn) => { const asked = performance.now(); return timeout(withAlts(fn, t), 16000)
       .then(async (cs) => {
         tally(fn, t.failed?.has(fn) ? "failed" : (cs || []).length ? "found" : "nothing", performance.now() - asked);
         (e.note ||= {})[fn.name.slice(3)] = (cs || []).map((c) => c.id).join() || 0;
@@ -2541,7 +2600,7 @@ body.agl-fs #agl-winbtns{display:none}`;
           if (ok) e.list.push(c); else if (c.credits?.length) (e.cred ||= []).push(...c.credits); // unusable timing, but the names are still right
         }
       })
-      .catch((x) => { if (String(x?.message) === "timeout") tally(fn, "late", 16000); else fault("lyrics " + fn.name.slice(3), x); })
+      .catch((x) => { if (String(x?.message) === "timeout") { tally(fn, "late", 16000); (t.failed ||= new Set()).add(fn); } else fault("lyrics " + fn.name.slice(3), x); })
       .then(() => e.onPart?.()); }))
       .then(async () => {
         // somebody didn't answer and there is nothing in time with the music yet: ask them once more
@@ -2550,6 +2609,7 @@ body.agl-fs #agl-winbtns{display:none}`;
           (e.note ||= {}).retried = t.failed.size;
           await Promise.all([...t.failed].map((fn) => timeout(fn({ ...t, dur: t.matchDur || t.dur, loose: !!t.isVideo && !t.matchDur }), 14000).then(async (cs) => {
             const trad = (cs || []).length && (await wantsTraditional(t));
+            t.failed.delete(fn);
             for (const c of cs || []) { const ok = usable(c, t.isVideo ? 0 : t.dur, t); if (trad) toTraditional(c); if (ok && !e.list.some((x) => x.id === c.id)) e.list.push(c); }
           }).catch(() => {})));
           e.onPart?.();
@@ -2559,10 +2619,10 @@ body.agl-fs #agl-winbtns{display:none}`;
           for (const c of cs) { const ok = usable(c, 0, t); if (trad) toTraditional(c); if (ok) e.list.push(c); }
           (e.note ||= {}).Other = cs.length;
         }
+        e.missed = !!t.failed?.size; // somebody never answered, so this may not be all there is
         e.done = true;
         ls.set("agl:lyrdiag", JSON.stringify({ at: new Date().toISOString(), title: t.title, sec: Math.round(t.dur / 1000), usable: e.list.length, from: e.note })); // the last song only, for troubleshooting
       });
-    return e;
   }
   async function load() {
     const t = info();
@@ -2574,6 +2634,7 @@ body.agl-fs #agl-winbtns{display:none}`;
     setMarking(false);
     el.voicew.hidden = true;
     let e = cache.get(t.uri);
+    if (e?.done && !e.list.length && e.missed) { cache.delete(t.uri); e = null; } // nothing was found while a service, or the internet, was away
     if (e?.img) { swapPicture(el.img, e.img); loadDesign(e.img); }
     if (e?.done) { choose(e, t, my, true); return; }
     loading();
@@ -2587,6 +2648,7 @@ body.agl-fs #agl-winbtns{display:none}`;
     if (my === token && built?.c && built.uri === t.uri && !built.c.instrumental && ((!built.duet && duetFor(built.c, t.uri)) || altCount(rowsFor(built.c, t.uri)) > (built.alts || 0))) build(built.c, built.dur);
     try { lyrHook?.(); } catch {}
   }
+  addEventListener("online", () => { const e = cache.get(info()?.uri); if (e?.done && !e.list.length && e.missed) load(); });
   function prepareNext() {
     try {
       const n = S.Queue?.nextTracks?.[0]?.contextTrack, m = n?.metadata || {}, dur = Number(m.duration) || 0;
@@ -2748,7 +2810,7 @@ body.agl-fs #agl-winbtns{display:none}`;
       if (built?.c) build(built.c, built.dur);
       return toast(was ? "Back to the usual layout for this song" : "Simple layout for this song. Noted for a proper fix", 3500);
     }
-    if (!e || !sorted(e).length) { ls.del("agl:bad:" + t.uri); cache.delete(t.uri); curId = ""; toast("Searching every source again", 3000); return load(); }
+    if (!e || !sorted(e).length) { ls.del("agl:bad:" + t.uri); cache.delete(t.uri); Saved.del(t.uri); curId = ""; toast("Searching every source again", 3000); return load(); }
     const now = e.list.find((c) => c.id === curId);
     if (kind === "words") {
       e.bad = [...new Set([...(e.bad || []), ...e.list.filter((c) => now && family(c) === family(now)).map((c) => c.id)])];
@@ -2909,6 +2971,11 @@ body.agl-fs #agl-winbtns{display:none}`;
     void el.lines.offsetHeight;
     requestAnimationFrame(() => requestAnimationFrame(() => el.lines.classList.remove("snap")));
   }
+  let seekTo = null; // where the progress bar is being dragged to
+  function showTimes(pos, dur) {
+    el.t0.textContent = fmt(pos); el.t1.textContent = "-" + fmt(dur - pos);
+    el.track.setAttribute("aria-valuemax", Math.round(dur / 1000)); el.track.setAttribute("aria-valuenow", Math.round(pos / 1000)); el.track.setAttribute("aria-valuetext", fmt(pos) + " of " + fmt(dur));
+  }
   let lastLook = 0, drift = 0, barSeen = -1, barT = 0;
   function showBar(x) { // a jump in the song slides, normal playing doesn't
     if (barSeen >= 0 && Math.abs(x - barSeen) > 0.012) {
@@ -2941,9 +3008,9 @@ body.agl-fs #agl-winbtns{display:none}`;
     const pos = position();
     const dur = S.Player.getDuration() || 0;
     const sec = Math.floor(pos / 1000);
-    if (sec !== lastSec) { lastSec = sec; el.t0.textContent = fmt(pos); el.t1.textContent = "-" + fmt(dur - pos); }
+    if (sec !== lastSec) { lastSec = sec; if (seekTo == null) showTimes(pos, dur); }
     const ratio = dur ? pos / dur : 0;
-    if (Math.abs(ratio - lastRatio) > 0.0008) { lastRatio = ratio; showBar(ratio); }
+    if (Math.abs(ratio - lastRatio) > 0.0008) { lastRatio = ratio; if (seekTo == null) showBar(ratio); }
     const now = pos + offset + songOff;
 
     if (items.length && synced) {
@@ -4204,7 +4271,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     el.from.querySelector("small").textContent = on ? f.kind : "";
     setLinks(el.from.querySelector("b"), on ? [f] : [], on ? songLang(f.name) : "en");
   }
-  let qKey = "", qAt = 0, qItems = [];
+  let qKey = null, qAt = 0, qItems = [];
   function drawQueue() {
     if (!open || view !== "queue") return;
     qAt = performance.now();
@@ -4283,7 +4350,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     el.pLyrics.classList.toggle("v-credits", v === "credits");
     el.q.inert = v !== "queue";
     el.cv.inert = v !== "credits";
-    if (v === "queue") { qKey = ""; drawQueue(); }
+    if (v === "queue") { qKey = null; drawQueue(); }
     if (v === "credits") { if (credEl.parentNode !== el.cv) { el.cv.appendChild(credEl); credShown = true; credLoad(); } else if (credUri !== (info()?.uri || "")) credLoad(); }
     else if (credEl.parentNode === el.cv) { credEl.remove(); credShown = false; }
     checkNext();
@@ -4387,11 +4454,36 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     else if (a === "save") exportCollage(false);
     else if (a === "full") goFull();
   });
-  el.track.addEventListener("click", (e) => {
+  const seekRow = el.track.parentElement, seekMs = (ms) => { S.Player.seek(Math.max(1000, Math.round(ms))); setTimeout(reanchor, 150); };
+  const dragTo = (e) => { const r = el.track.getBoundingClientRect(), d = S.Player.getDuration() || 0; seekTo = clamp01((e.clientX - r.left) / r.width); barSeen = seekTo; el.bar.style.transform = `scaleX(${seekTo})`; showTimes(seekTo * d, d); };
+  seekRow.addEventListener("pointerdown", (e) => {
     const r = el.track.getBoundingClientRect();
-    const d = S.Player.getDuration();
-    if (d) { S.Player.seek(Math.max(1000, Math.round(((e.clientX - r.left) / r.width) * d))); setTimeout(reanchor, 150); }
+    if (e.button || !S.Player.getDuration() || e.clientX < r.left - 6 || e.clientX > r.right + 6) return;
+    seekRow.setPointerCapture(e.pointerId);
+    seekRow.classList.add("drag");
+    dragTo(e);
   });
+  seekRow.addEventListener("pointermove", (e) => { if (seekTo != null) { wake(); dragTo(e); } });
+  const dropSeek = (go) => { if (seekTo == null) return; const to = seekTo * S.Player.getDuration(); seekTo = null; seekRow.classList.remove("drag"); lastSec = lastRatio = -1; if (go) seekMs(to); };
+  seekRow.addEventListener("pointerup", () => dropSeek(true));
+  seekRow.addEventListener("pointercancel", () => dropSeek(false));
+  el.track.addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: -5000, ArrowDown: -5000, ArrowRight: 5000, ArrowUp: 5000 }[e.key], d = S.Player.getDuration() || 0;
+    if (e.altKey || e.ctrlKey || !d || (!by && e.key !== "Home")) return;
+    e.preventDefault(); e.stopPropagation();
+    seekMs(by ? Math.min(d - 1000, position() + by) : 0);
+  });
+  // Tab stays in Afterglow while it covers the page
+  function keepTab(e) {
+    const box = el.card.hidden ? root : el.card;
+    const all = [...box.querySelectorAll("button,input,a[href],[tabindex]")].filter((n) => n.tabIndex >= 0 && !n.disabled && !n.closest("[inert]") && n.checkVisibility?.({ visibilityProperty: true }) !== false);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement), end = e.shiftKey ? 0 : all.length - 1;
+    if (i >= 0 && i !== end) return;
+    if (i < 0 && box.contains(document.activeElement)) return;
+    e.preventDefault();
+    all[e.shiftKey ? all.length - 1 : 0].focus();
+  }
   el.lyr.addEventListener("wheel", (e) => {
     userScrollAt = performance.now();
     strayed = true;
@@ -4410,6 +4502,7 @@ button svg{height:12px;width:auto;fill:currentColor}.play svg{height:15px}.full 
     if (canDesk && e.altKey && e.code === "KeyD" && (open || deskWin || !S.hostName)) { e.preventDefault(); Desk.toggle(); return; }
     if (!open) return;
     wake();
+    if (e.key === "Tab" && !e.altKey && !e.ctrlKey) return keepTab(e);
     if (e.key === "Escape" && closeCard()) return void e.preventDefault();
     if (e.key === "Escape" && !document.fullscreenElement) { if (marking) setMarking(false); else setOpen(false); }
     if (e.altKey && e.code === "BracketLeft") nudge(-50, e.shiftKey);
